@@ -1,0 +1,162 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>बिजनेस जोड़ें - Apna Gaon</title>
+<link rel="stylesheet" href="style.css">
+<style>
+.form-card {
+  background:white;
+  padding:18px;
+  margin:15px;
+  border-radius:15px;
+}
+.form-card label {
+  display:block;
+  font-weight:bold;
+  margin:15px 0 7px;
+}
+.form-card input,
+.form-card select,
+.form-card textarea {
+  width:100%;
+  padding:13px;
+  border:1px solid #ccc;
+  border-radius:8px;
+  font-size:16px;
+}
+.form-card button {
+  width:100%;
+  padding:14px;
+  margin-top:15px;
+  background:#087b45;
+  color:white;
+  border:0;
+  border-radius:9px;
+  font-size:17px;
+}
+.note {font-size:13px;color:#666}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="logo">🏡 Apna Gaon</div>
+</header>
+
+<div class="form-card">
+<h2>अपना बिजनेस जोड़ें</h2>
+<p>ग्राहकों तक अपनी सर्विस पहुंचाएं।</p>
+
+<form id="serviceForm">
+
+<label>बिजनेस का नाम *</label>
+<input name="business" required
+placeholder="दुकान या सेंटर का नाम">
+
+<label>सर्विस का नाम *</label>
+<input name="service" required
+placeholder="जैसे आय प्रमाण पत्र">
+
+<label>कैटेगरी *</label>
+<select name="category" required>
+<option value="">चुनें</option>
+<option>सरकारी दस्तावेज</option>
+<option>CSC और ऑनलाइन सेवा</option>
+<option>इलेक्ट्रिशियन</option>
+<option>प्लंबर</option>
+<option>शादी कार्ड प्रिंटिंग</option>
+<option>अन्य सेवा</option>
+</select>
+
+<label>कीमत (₹) *</label>
+<input name="price" type="number"
+min="0" required placeholder="कीमत लिखें">
+
+<label>कीमत का प्रकार *</label>
+<select name="priceType" required>
+<option value="">चुनें</option>
+<option>निश्चित कीमत</option>
+<option>शुरुआती कीमत</option>
+<option>कीमत की रेंज</option>
+<option>मुफ्त</option>
+</select>
+
+<label>मोबाइल नंबर *</label>
+<input name="phone" type="tel"
+pattern="[0-9]{10}" maxlength="10"
+required placeholder="10 अंकों का नंबर">
+
+<label>पूरा पता *</label>
+<textarea name="address" required
+placeholder="गांव, जिला, राज्य और पिनकोड"></textarea>
+
+<label>दुकान की GPS लोकेशन *</label>
+<button type="button" id="gpsBtn">
+📍 GPS लोकेशन जोड़ें
+</button>
+<p id="gpsStatus" class="note">
+अभी लोकेशन नहीं जोड़ी गई।
+</p>
+
+<input type="hidden" name="latitude" id="latitude">
+<input type="hidden" name="longitude" id="longitude">
+
+<button type="submit">सर्विस पोस्ट करें</button>
+
+<p class="note">
+* निशान वाली जानकारी भरना जरूरी है।
+</p>
+</form>
+</div>
+
+<script>
+const gpsBtn = document.getElementById("gpsBtn");
+
+gpsBtn.addEventListener("click", () => {
+  const status = document.getElementById("gpsStatus");
+
+  if (!navigator.geolocation) {
+    status.textContent = "आपका ब्राउज़र GPS सपोर्ट नहीं करता।";
+    return;
+  }
+
+  status.textContent = "लोकेशन खोज रहे हैं...";
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      document.getElementById("latitude").value =
+        position.coords.latitude;
+
+      document.getElementById("longitude").value =
+        position.coords.longitude;
+
+      status.textContent = "✅ GPS लोकेशन जोड़ दी गई।";
+    },
+    () => {
+      status.textContent =
+        "लोकेशन नहीं मिली। अनुमति देकर दोबारा कोशिश करें।";
+    },
+    {enableHighAccuracy:true, timeout:15000}
+  );
+});
+
+document.getElementById("serviceForm")
+.addEventListener("submit", function(e) {
+  e.preventDefault();
+
+  if (!this.reportValidity()) return;
+
+  if (!document.getElementById("latitude").value) {
+    alert("पहले GPS लोकेशन जोड़ें।");
+    return;
+  }
+
+  alert("फॉर्म सही है! ऑनलाइन डेटाबेस जुड़ने के बाद सर्विस पोस्ट होगी।");
+});
+</script>
+
+</body>
+</html>
