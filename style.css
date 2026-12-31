@@ -1,0 +1,103 @@
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Arial, sans-serif;
+    background: #f4f7f5;
+    color: #222;
+}
+
+.header {
+    background: #087b45;
+    color: white;
+    padding: 18px 15px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.logo {
+    font-size: 22px;
+    font-weight: bold;
+}
+
+.header select {
+    padding: 8px;
+    border: none;
+    border-radius: 7px;
+}
+
+.location {
+    background: white;
+    margin: 12px;
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 2px 8px #00000012;
+}
+
+.location button {
+    display: block;
+    margin-top: 10px;
+    background: #087b45;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    border-radius: 8px;
+}
+
+#locationText {
+    margin-top: 10px;
+    color: #555;
+    font-size: 14px;
+}
+
+main {
+    padding: 15px;
+}
+
+main h2 {
+    font-size: 21px;
+    margin-bottom: 10px;
+    color: #087b45;
+}
+
+main p {
+    color: #666;
+    margin-bottom: 20px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 13px;
+}
+
+.item {
+    background: white;
+    min-height: 115px;
+    border-radius: 13px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    font-size: 17px;
+    font-weight: bold;
+    box-shadow: 0 2px 8px #00000012;
+    border: 1px solid #e6eee9;
+}
+
+.item:active {
+    background: #e5f5eb;
+}
+
+footer {
+    text-align: center;
+    padding: 25px;
+    color: #777;
+    font-size: 13px;
+}
