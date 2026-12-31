@@ -1,60 +1,87 @@
 
-// APNA GAON - Main JavaScript
+/* APNA GAON - Firebase Connection + GPS */
 
-const locationBtn = document.getElementById("locationBtn");
-const locationText = document.getElementById("locationText");
+const firebaseConfig = {
+  apiKey: "AIzaSyCsS50NzPVigjsakKd8JpdTbX9_31MdL54",
+  authDomain: "apna-gaon-78dde.firebaseapp.com",
+  projectId: "apna-gaon-78dde",
+  storageBucket: "apna-gaon-78dde.firebasestorage.app",
+  messagingSenderId: "445212135532",
+  appId: "1:445212135532:web:d9bc3918760c4083dd8849"
+};
 
-// ग्राहक की GPS Location
-locationBtn.addEventListener("click", function () {
+// Firebase SDK लोड करें
+function loadFirebaseScript(url) {
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = url;
+    script.onload = resolve;
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
 
+async function connectFirebase() {
+  try {
+    await loadFirebaseScript(
+      "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"
+    );
+
+    await loadFirebaseScript(
+      "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"
+    );
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+
+    window.db = firebase.firestore();
+
+    console.log("Apna Gaon Firebase initialized successfully");
+  } catch (error) {
+    console.error("Firebase connection error:", error);
+  }
+}
+
+// GPS सुविधा
+function setupLocation() {
+  const locationBtn = document.getElementById("locationBtn");
+  const locationText = document.getElementById("locationText");
+
+  if (!locationBtn || !locationText) return;
+
+  locationBtn.addEventListener("click", () => {
     if (!navigator.geolocation) {
-        locationText.textContent =
-            "आपका ब्राउज़र GPS सपोर्ट नहीं करता।";
-        return;
+      locationText.textContent = "आपके मोबाइल में GPS उपलब्ध नहीं है।";
+      return;
     }
 
     locationText.textContent = "आपकी लोकेशन खोजी जा रही है...";
-    locationBtn.disabled = true;
 
     navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const latitude = position.coords.latitude;
+        const longitude = position.coords.longitude;
 
-        function (position) {
-
-            const latitude = position.coords.latitude;
-            const longitude = position.coords.longitude;
-
-            locationText.textContent =
-                "आपकी लोकेशन मिल गई ✓";
-
-            locationText.dataset.latitude = latitude;
-            locationText.dataset.longitude = longitude;
-
-            locationBtn.textContent = "लोकेशन अपडेट करें";
-            locationBtn.disabled = false;
-
-            console.log("Latitude:", latitude);
-            console.log("Longitude:", longitude);
-        },
-
-        function (error) {
-
-            locationBtn.disabled = false;
-
-            if (error.code === 1) {
-                locationText.textContent =
-                    "लोकेशन की अनुमति दें।";
-            } else {
-                locationText.textContent =
-                    "लोकेशन नहीं मिली। दोबारा कोशिश करें।";
-            }
-        },
-
-        {
-            enableHighAccuracy: true,
-            timeout: 15000,
-            maximumAge: 60000
-        }
+        locationText.textContent = "लोकेशन मिल गई ✅";
+        locationText.dataset.latitude = latitude;
+        locationText.dataset.longitude = longitude;
+      },
+      (error) => {
+        locationText.textContent =
+          "लोकेशन नहीं मिली। GPS की अनुमति जाँचें।";
+        console.error("GPS error:", error);
+      },
+      {
+        enableHighAccuracy: true,
+        timeout: 15000,
+        maximumAge: 60000
+      }
     );
-});
+  });
+}
 
-console.log("Apna Gaon App Started");
+document.addEventListener("DOMContentLoaded", () => {
+  connectFirebase();
+  setupLocation();
+});
