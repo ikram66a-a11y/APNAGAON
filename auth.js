@@ -1,5 +1,5 @@
 
-/* APNA GAON - Firebase Phone OTP Login */
+/* APNA GAON - OTP Error Diagnosis */
 
 const firebaseConfig = {
   apiKey: "AIzaSyCsS50NzPVigjsakKd8JpdTbX9_31MdL54",
@@ -31,32 +31,28 @@ function showMessage(text, error = false) {
   message.style.color = error ? "#c62828" : "#176b3a";
 }
 
-async function setupRecaptcha() {
-  if (recaptchaVerifier) {
-    recaptchaVerifier.clear();
-  }
-
-  recaptchaVerifier = new firebase.auth.RecaptchaVerifier(
-    "recaptcha-container",
-    { size: "normal" }
-  );
-
-  await recaptchaVerifier.render();
-}
-
 sendOtpBtn.addEventListener("click", async () => {
   const phone = phoneInput.value.trim();
 
   if (!/^[6-9][0-9]{9}$/.test(phone)) {
-    showMessage("सही 10 अंकों का मोबाइल नंबर डालें।", true);
+    showMessage("सही मोबाइल नंबर डालें।", true);
     return;
   }
 
   sendOtpBtn.disabled = true;
-  showMessage("कृपया प्रतीक्षा करें...");
+  showMessage("Firebase से संपर्क हो रहा है...");
 
   try {
-    await setupRecaptcha();
+    if (recaptchaVerifier) {
+      recaptchaVerifier.clear();
+    }
+
+    recaptchaVerifier = new firebase.auth.RecaptchaVerifier(
+      "recaptcha-container",
+      { size: "normal" }
+    );
+
+    await recaptchaVerifier.render();
 
     confirmationResult = await auth.signInWithPhoneNumber(
       "+91" + phone,
@@ -65,15 +61,16 @@ sendOtpBtn.addEventListener("click", async () => {
 
     document.getElementById("phoneSection").style.display = "none";
     document.getElementById("otpSection").style.display = "block";
-    showMessage("OTP भेज दिया गया है। SMS चेक करें।");
+    showMessage("OTP भेज दिया गया है। SMS देखें।");
 
   } catch (error) {
-    console.error(error);
-    showMessage("OTP नहीं भेजा जा सका। दोबारा कोशिश करें।", true);
-    if (recaptchaVerifier) {
-      recaptchaVerifier.clear();
-      recaptchaVerifier = null;
-    }
+    console.error("Firebase OTP Error:", error);
+
+    showMessage(
+      "त्रुटि: " + (error.code || "unknown") +
+      " | " + (error.message || "अज्ञात समस्या"),
+      true
+    );
   } finally {
     sendOtpBtn.disabled = false;
   }
@@ -93,19 +90,21 @@ verifyOtpBtn.addEventListener("click", async () => {
   }
 
   verifyOtpBtn.disabled = true;
-  showMessage("OTP जाँचा जा रहा है...");
 
   try {
     await confirmationResult.confirm(otp);
-    showMessage("लॉगिन सफल! स्वागत है।");
+    showMessage("लॉगिन सफल!");
 
     setTimeout(() => {
       window.location.href = "index.html";
     }, 1200);
 
   } catch (error) {
-    console.error(error);
-    showMessage("OTP गलत या समाप्त हो गया है।", true);
+    showMessage(
+      "त्रुटि: " + (error.code || "unknown") +
+      " | " + (error.message || "OTP जाँच विफल"),
+      true
+    );
   } finally {
     verifyOtpBtn.disabled = false;
   }
