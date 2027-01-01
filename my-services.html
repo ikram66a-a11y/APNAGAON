@@ -7,7 +7,6 @@
 <meta name="theme-color" content="#087b45">
 <title>मेरी सर्विस - Apna Gaon</title>
 <link rel="stylesheet" href="style.css">
-
 <style>
 .page-header{background:#087b45;color:white;padding:18px;text-align:center}
 .page-header h2{margin:0 0 6px}
@@ -21,35 +20,31 @@
 .off{background:#ffe2e2;color:#b42318}
 .action-btn{border:0;border-radius:8px;padding:11px 15px;width:100%;color:white;background:#087b45;font-size:15px;margin-top:8px;cursor:pointer}
 .red-btn{background:#b42318}
-.gray-btn{background:#555}
 .action-btn:disabled{opacity:.6}
-.price-box{background:#f5f8f6;padding:12px;border-radius:9px;margin-top:14px}
-.price-box label{display:block;margin:10px 0 5px;font-weight:bold}
-.price-box input,.price-box select{width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;box-sizing:border-box;font-size:15px;background:white}
+.price-box,.edit-box{padding:12px;border-radius:9px;margin-top:14px}
+.price-box{background:#f5f8f6}
+.edit-box{background:#f0f6ff}
+.price-box label,.edit-box label{display:block;margin:10px 0 5px;font-weight:bold}
+.price-box input,.price-box select,.edit-box input,.edit-box select{width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;box-sizing:border-box;font-size:15px;background:white}
 .message{padding:12px;border-radius:8px;margin:12px 0;background:#eef7f1;overflow-wrap:anywhere}
 .empty{text-align:center;padding:25px 10px}
-.edit-box{background:#f0f6ff;padding:12px;border-radius:9px;margin-top:14px}
-.edit-box label{display:block;margin:10px 0 5px;font-weight:bold}
-.edit-box input{width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;box-sizing:border-box;font-size:15px;background:white}
-.section-title{font-weight:bold;color:#333}
 </style>
 </head>
-
 <body>
 <header class="page-header">
-  <h2>🌾 Apna Gaon</h2>
-  <p>मेरी सर्विस</p>
-  <a class="home-link" href="index.html">← होम पेज पर जाएँ</a>
+<h2>🌾 Apna Gaon</h2>
+<p>मेरी सर्विस</p>
+<a class="home-link" href="index.html">← होम पेज पर जाएँ</a>
 </header>
 
 <main class="container">
-  <div id="loginBox" class="message" style="display:none">
-    अपनी सर्विस देखने के लिए <a href="login.html">लॉगिन करें</a>।
-  </div>
-  <div id="loading" class="message">आपकी सर्विस लोड हो रही हैं...</div>
-  <div id="error" class="message" style="display:none"></div>
-  <div id="success" class="message" style="display:none"></div>
-  <div id="serviceList"></div>
+<div id="loginBox" class="message" style="display:none">
+अपनी सर्विस देखने के लिए <a href="login.html">लॉगिन करें</a>।
+</div>
+<div id="loading" class="message">आपकी सर्विस लोड हो रही हैं...</div>
+<div id="error" class="message" style="display:none"></div>
+<div id="success" class="message" style="display:none"></div>
+<div id="serviceList"></div>
 </main>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -67,7 +62,6 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
-
 const auth = firebase.auth();
 const db = firebase.firestore();
 
@@ -76,14 +70,29 @@ const serviceList = document.getElementById("serviceList");
 const errorBox = document.getElementById("error");
 const successBox = document.getElementById("success");
 
+const categories = [
+  "सरकारी दस्तावेज",
+  "ऑनलाइन सेवा",
+  "दुकान",
+  "मरम्मत",
+  "खेती",
+  "अन्य"
+];
+
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;",
-    "<":"&lt;",
-    ">":"&gt;",
-    '"':"&quot;",
-    "'":"&#039;"
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
   })[char]);
+}
+
+function categoryOptions(current) {
+  const options = [...categories];
+  if (current && !options.includes(current)) {
+    options.push(current);
+  }
+  return options.map(category =>
+    `<option value="${escapeHTML(category)}" ${category === current ? "selected" : ""}>${escapeHTML(category)}</option>`
+  ).join("");
 }
 
 function showError(message) {
@@ -133,7 +142,6 @@ async function loadServices(user) {
 
         const s = serviceDoc.data();
         const isPublic = s.isPublic === true;
-
         let enabled = false;
 
         try {
@@ -151,43 +159,35 @@ async function loadServices(user) {
 
         card.innerHTML = `
           <h3 id="name-${id}">${escapeHTML(s.service || "सर्विस")}</h3>
-
-          <p><b>बिजनेस:</b>
-            <span id="business-${id}">${escapeHTML(s.business || "-")}</span>
-          </p>
-
-          <p><b>कैटेगरी:</b>
-            <span id="category-${id}">${escapeHTML(s.category || "-")}</span>
-          </p>
+          <p><b>बिजनेस:</b> <span id="business-${id}">${escapeHTML(s.business || "-")}</span></p>
+          <p><b>कैटेगरी:</b> <span id="category-${id}">${escapeHTML(s.category || "-")}</span></p>
 
           <p><b>मौजूदा कीमत:</b>
-            ₹<span id="current-price-${id}">${escapeHTML(s.price)}</span>
-            (<span id="current-type-${id}">${escapeHTML(s.priceType || "निश्चित")}</span>)
-          </p>
+          ₹<span id="current-price-${id}">${escapeHTML(s.price)}</span>
+          (<span id="current-type-${id}">${escapeHTML(s.priceType || "निश्चित")}</span>)</p>
 
           <div class="edit-box">
             <b>✏️ सर्विस की जानकारी बदलें</b>
 
             <label>सर्विस का नाम</label>
-            <input type="text" id="service-name-${id}"
-              maxlength="100" value="${escapeHTML(s.service || "")}">
+            <input type="text" id="service-name-${id}" maxlength="100"
+              value="${escapeHTML(s.service || "")}">
 
             <label>बिजनेस का नाम</label>
-            <input type="text" id="business-input-${id}"
-              maxlength="100" value="${escapeHTML(s.business || "")}">
+            <input type="text" id="business-input-${id}" maxlength="100"
+              value="${escapeHTML(s.business || "")}">
 
-            <label>कैटेगरी</label>
-            <input type="text" id="category-input-${id}"
-              maxlength="60" value="${escapeHTML(s.category || "")}">
+            <label>कैटेगरी चुनें</label>
+            <select id="category-input-${id}">
+              <option value="">कैटेगरी चुनें</option>
+              ${categoryOptions(s.category || "")}
+            </select>
 
-            <button class="action-btn" id="edit-save-${id}">
-              जानकारी अपडेट करें
-            </button>
+            <button class="action-btn" id="edit-save-${id}">जानकारी अपडेट करें</button>
           </div>
 
           <div class="price-box">
             <b>💰 कीमत बदलें</b>
-
             <label>नई कीमत (₹)</label>
             <input type="number" min="0" step="0.01"
               id="price-${id}" value="${escapeHTML(s.price)}">
@@ -199,25 +199,19 @@ async function loadServices(user) {
               <option value="रेंज" ${s.priceType === "रेंज" ? "selected" : ""}>कीमत की रेंज</option>
               <option value="मुफ्त" ${s.priceType === "मुफ्त" ? "selected" : ""}>मुफ्त</option>
             </select>
-
-            <button class="action-btn" id="save-${id}">
-              कीमत अपडेट करें
-            </button>
+            <button class="action-btn" id="save-${id}">कीमत अपडेट करें</button>
           </div>
 
           <hr>
-
           <p><b>ग्राहकों को सर्विस दिखाएँ:</b></p>
           <span class="status ${isPublic ? "on" : "off"}" id="public-status-${id}">
             ${isPublic ? "सर्विस चालू है" : "सर्विस बंद है"}
           </span>
-          <button class="action-btn ${isPublic ? "red-btn" : ""}"
-            id="public-${id}">
+          <button class="action-btn ${isPublic ? "red-btn" : ""}" id="public-${id}">
             ${isPublic ? "सर्विस बंद करें" : "सर्विस चालू करें"}
           </button>
 
           <hr>
-
           <p><b>WhatsApp संपर्क:</b></p>
           <span class="status ${enabled ? "on" : "off"}" id="status-${id}">
             ${enabled ? "चालू है" : "बंद है"}
@@ -247,10 +241,7 @@ async function loadServices(user) {
     }
 
     if (!serviceList.children.length) {
-      serviceList.innerHTML = `
-        <div class="service-card empty">
-          आपकी सर्विस अभी दिखाई नहीं दे रही है।
-        </div>`;
+      serviceList.innerHTML = `<div class="service-card empty">आपकी सर्विस अभी दिखाई नहीं दे रही है।</div>`;
     }
 
   } catch (e) {
@@ -262,7 +253,7 @@ async function loadServices(user) {
 async function updateServiceInfo(id) {
   const service = document.getElementById("service-name-" + id).value.trim();
   const business = document.getElementById("business-input-" + id).value.trim();
-  const category = document.getElementById("category-input-" + id).value.trim();
+  const category = document.getElementById("category-input-" + id).value;
   const button = document.getElementById("edit-save-" + id);
 
   hideMessages();
@@ -301,14 +292,12 @@ async function updatePrice(id) {
   const priceInput = document.getElementById("price-" + id);
   const typeInput = document.getElementById("type-" + id);
   const button = document.getElementById("save-" + id);
-
   const price = Number(priceInput.value);
   const type = typeInput.value;
 
   hideMessages();
 
-  if (priceInput.value.trim() === "" ||
-      !Number.isFinite(price) || price < 0) {
+  if (priceInput.value.trim() === "" || !Number.isFinite(price) || price < 0) {
     showError("कृपया सही कीमत दर्ज करें।");
     return;
   }
@@ -324,7 +313,6 @@ async function updatePrice(id) {
 
     document.getElementById("current-price-" + id).textContent = price;
     document.getElementById("current-type-" + id).textContent = type;
-
     showSuccess("कीमत सफलतापूर्वक अपडेट हो गई।");
     button.textContent = "अपडेट हो गया";
 
@@ -345,9 +333,7 @@ async function togglePublic(id) {
   hideMessages();
 
   try {
-    await db.collection("services").doc(id).update({
-      isPublic: !isPublic
-    });
+    await db.collection("services").doc(id).update({isPublic: !isPublic});
 
     if (isPublic) {
       status.textContent = "सर्विस बंद है";
