@@ -26,8 +26,12 @@
 .price-box{background:#f5f8f6;padding:12px;border-radius:9px;margin-top:14px}
 .price-box label{display:block;margin:10px 0 5px;font-weight:bold}
 .price-box input,.price-box select{width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;box-sizing:border-box;font-size:15px;background:white}
-.message{padding:12px;border-radius:8px;margin:12px 0;background:#eef7f1}
+.message{padding:12px;border-radius:8px;margin:12px 0;background:#eef7f1;overflow-wrap:anywhere}
 .empty{text-align:center;padding:25px 10px}
+.edit-box{background:#f0f6ff;padding:12px;border-radius:9px;margin-top:14px}
+.edit-box label{display:block;margin:10px 0 5px;font-weight:bold}
+.edit-box input{width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;box-sizing:border-box;font-size:15px;background:white}
+.section-title{font-weight:bold;color:#333}
 </style>
 </head>
 
@@ -130,13 +134,11 @@ async function loadServices(user) {
         const s = serviceDoc.data();
         const isPublic = s.isPublic === true;
 
-        let contactExists = false;
         let enabled = false;
 
         try {
           const contactDoc = await db.collection("service_contact").doc(id).get();
           if (contactDoc.exists) {
-            contactExists = true;
             enabled = contactDoc.data().enabled === true;
           }
         } catch (e) {
@@ -148,16 +150,44 @@ async function loadServices(user) {
         card.id = "card-" + id;
 
         card.innerHTML = `
-          <h3>${escapeHTML(s.service || "सर्विस")}</h3>
-          <p><b>बिजनेस:</b> ${escapeHTML(s.business || "-")}</p>
-          <p><b>कैटेगरी:</b> ${escapeHTML(s.category || "-")}</p>
+          <h3 id="name-${id}">${escapeHTML(s.service || "सर्विस")}</h3>
+
+          <p><b>बिजनेस:</b>
+            <span id="business-${id}">${escapeHTML(s.business || "-")}</span>
+          </p>
+
+          <p><b>कैटेगरी:</b>
+            <span id="category-${id}">${escapeHTML(s.category || "-")}</span>
+          </p>
 
           <p><b>मौजूदा कीमत:</b>
-          ₹<span id="current-price-${id}">${escapeHTML(s.price)}</span>
-          (<span id="current-type-${id}">${escapeHTML(s.priceType || "निश्चित")}</span>)</p>
+            ₹<span id="current-price-${id}">${escapeHTML(s.price)}</span>
+            (<span id="current-type-${id}">${escapeHTML(s.priceType || "निश्चित")}</span>)
+          </p>
+
+          <div class="edit-box">
+            <b>✏️ सर्विस की जानकारी बदलें</b>
+
+            <label>सर्विस का नाम</label>
+            <input type="text" id="service-name-${id}"
+              maxlength="100" value="${escapeHTML(s.service || "")}">
+
+            <label>बिजनेस का नाम</label>
+            <input type="text" id="business-input-${id}"
+              maxlength="100" value="${escapeHTML(s.business || "")}">
+
+            <label>कैटेगरी</label>
+            <input type="text" id="category-input-${id}"
+              maxlength="60" value="${escapeHTML(s.category || "")}">
+
+            <button class="action-btn" id="edit-save-${id}">
+              जानकारी अपडेट करें
+            </button>
+          </div>
 
           <div class="price-box">
             <b>💰 कीमत बदलें</b>
+
             <label>नई कीमत (₹)</label>
             <input type="number" min="0" step="0.01"
               id="price-${id}" value="${escapeHTML(s.price)}">
@@ -169,7 +199,10 @@ async function loadServices(user) {
               <option value="रेंज" ${s.priceType === "रेंज" ? "selected" : ""}>कीमत की रेंज</option>
               <option value="मुफ्त" ${s.priceType === "मुफ्त" ? "selected" : ""}>मुफ्त</option>
             </select>
-            <button class="action-btn" id="save-${id}">कीमत अपडेट करें</button>
+
+            <button class="action-btn" id="save-${id}">
+              कीमत अपडेट करें
+            </button>
           </div>
 
           <hr>
@@ -196,6 +229,9 @@ async function loadServices(user) {
 
         serviceList.appendChild(card);
 
+        document.getElementById("edit-save-" + id)
+          .addEventListener("click", () => updateServiceInfo(id));
+
         document.getElementById("save-" + id)
           .addEventListener("click", () => updatePrice(id));
 
@@ -212,12 +248,52 @@ async function loadServices(user) {
 
     if (!serviceList.children.length) {
       serviceList.innerHTML = `
-        <div class="service-card empty">आपकी सर्विस अभी दिखाई नहीं दे रही है।</div>`;
+        <div class="service-card empty">
+          आपकी सर्विस अभी दिखाई नहीं दे रही है।
+        </div>`;
     }
 
   } catch (e) {
     loading.style.display = "none";
     showError("सर्विस लोड नहीं हुई: " + e.message);
+  }
+}
+
+async function updateServiceInfo(id) {
+  const service = document.getElementById("service-name-" + id).value.trim();
+  const business = document.getElementById("business-input-" + id).value.trim();
+  const category = document.getElementById("category-input-" + id).value.trim();
+  const button = document.getElementById("edit-save-" + id);
+
+  hideMessages();
+
+  if (!service || !business || !category) {
+    showError("सर्विस, बिजनेस और कैटेगरी तीनों भरना जरूरी है।");
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "अपडेट हो रहा है...";
+
+  try {
+    await db.collection("services").doc(id).update({
+      service: service,
+      business: business,
+      category: category
+    });
+
+    document.getElementById("name-" + id).textContent = service;
+    document.getElementById("business-" + id).textContent = business;
+    document.getElementById("category-" + id).textContent = category;
+
+    showSuccess("सर्विस की जानकारी सफलतापूर्वक अपडेट हो गई।");
+    button.textContent = "अपडेट हो गया";
+
+  } catch (e) {
+    showError("जानकारी अपडेट नहीं हुई: " + e.message);
+    button.textContent = "जानकारी अपडेट करें";
+  } finally {
+    button.disabled = false;
   }
 }
 
