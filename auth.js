@@ -38,8 +38,7 @@ async function setupRecaptcha() {
 
   recaptchaVerifier = new firebase.auth.RecaptchaVerifier(
     "recaptcha-container",
-    { size: "normal" },
-    auth
+    { size: "normal" }
   );
 
   await recaptchaVerifier.render();
@@ -66,16 +65,11 @@ sendOtpBtn.addEventListener("click", async () => {
 
     document.getElementById("phoneSection").style.display = "none";
     document.getElementById("otpSection").style.display = "block";
+    showMessage("OTP भेज दिया गया है। SMS चेक करें।");
 
-    showMessage("OTP भेज दिया गया है। अपना SMS चेक करें।");
   } catch (error) {
-    console.error("OTP Error:", error);
-
-    showMessage(
-      "OTP नहीं भेजा जा सका। नंबर और इंटरनेट जाँचें। दोबारा कोशिश करें।",
-      true
-    );
-
+    console.error(error);
+    showMessage("OTP नहीं भेजा जा सका। दोबारा कोशिश करें।", true);
     if (recaptchaVerifier) {
       recaptchaVerifier.clear();
       recaptchaVerifier = null;
@@ -94,7 +88,7 @@ verifyOtpBtn.addEventListener("click", async () => {
   }
 
   if (!/^[0-9]{6}$/.test(otp)) {
-    showMessage("6 अंकों का सही OTP डालें।", true);
+    showMessage("6 अंकों का OTP डालें।", true);
     return;
   }
 
@@ -103,16 +97,15 @@ verifyOtpBtn.addEventListener("click", async () => {
 
   try {
     await confirmationResult.confirm(otp);
-
-    showMessage("लॉगिन सफल! Apna Gaon में आपका स्वागत है।");
+    showMessage("लॉगिन सफल! स्वागत है।");
 
     setTimeout(() => {
       window.location.href = "index.html";
     }, 1200);
 
   } catch (error) {
-    console.error("Verification Error:", error);
-    showMessage("OTP गलत या समाप्त हो गया है। दोबारा जाँचें।", true);
+    console.error(error);
+    showMessage("OTP गलत या समाप्त हो गया है।", true);
   } finally {
     verifyOtpBtn.disabled = false;
   }
