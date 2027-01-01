@@ -89,6 +89,18 @@ button {
   margin-top: 8px;
 }
 
+.whatsapp-button {
+  display: block;
+  text-align: center;
+  background: #168b49;
+  color: white;
+  text-decoration: none;
+  padding: 12px;
+  border-radius: 8px;
+  margin-top: 13px;
+  font-weight: bold;
+}
+
 #status {
   text-align: center;
   padding: 12px;
@@ -177,6 +189,7 @@ if (!firebase.apps.length) {
 const db = firebase.firestore();
 
 let services = [];
+let contacts = {};
 let userLocation = null;
 
 const results = document.getElementById("serviceResults");
@@ -330,8 +343,7 @@ function renderServices() {
       distanceText.textContent =
         "📍 आपसे दूरी: " + item.distance.toFixed(1) + " किमी";
     } else {
-      distanceText.textContent =
-        "📍 दूरी उपलब्ध नहीं";
+      distanceText.textContent = "📍 दूरी उपलब्ध नहीं";
     }
 
     card.append(
@@ -349,6 +361,32 @@ function renderServices() {
       card.appendChild(match);
     }
 
+    const contact = contacts[item.id];
+
+    if (
+      contact &&
+      contact.enabled === true &&
+      /^[0-9]{10}$/.test(contact.whatsappNumber || "")
+    ) {
+      const whatsapp = document.createElement("a");
+      whatsapp.className = "whatsapp-button";
+      whatsapp.textContent = "WhatsApp पर संपर्क करें";
+
+      const message =
+        "नमस्ते, मुझे आपकी " + (item.service || "सर्विस") +
+        " के बारे में जानकारी चाहिए।";
+
+      whatsapp.href =
+        "https://wa.me/91" +
+        contact.whatsappNumber +
+        "?text=" + encodeURIComponent(message);
+
+      whatsapp.target = "_blank";
+      whatsapp.rel = "noopener noreferrer";
+
+      card.appendChild(whatsapp);
+    }
+
     results.appendChild(card);
   });
 }
@@ -357,11 +395,26 @@ async function loadServices() {
   statusBox.textContent = "सर्विस लोड हो रही हैं...";
 
   try {
-    const snapshot = await db.collection("services")
-      .where("isPublic", "==", true)
-      .get();
+    const [serviceSnapshot, contactSnapshot] = await Promise.all([
+      db.collection("services")
+        .where("isPublic", "==", true)
+        .get(),
 
-    services = snapshot.docs.map(doc => doc.data());
+      db.collection("service_contact")
+        .where("enabled", "==", true)
+        .get()
+    ]);
+
+    services = serviceSnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+
+    contacts = {};
+
+    contactSnapshot.docs.forEach(doc => {
+      contacts[doc.id] = doc.data();
+    });
 
     statusBox.textContent =
       "कुल " + services.length + " सार्वजनिक सर्विस मिलीं।";
