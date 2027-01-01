@@ -13,22 +13,25 @@
   background: white;
   padding: 18px;
   margin: 15px;
-  border-radius: 14px;
-  box-shadow: 0 2px 12px #00000012;
+  border-radius: 12px;
 }
-.form-card h2 { color: #087b45; }
+.form-card h2 {
+  color: #087b45;
+  margin-top: 5px;
+}
 .form-card label {
   display: block;
   margin-top: 14px;
   font-weight: 600;
 }
 .form-card input,
-.form-card select {
+.form-card select,
+.form-card textarea {
   width: 100%;
   padding: 12px;
   margin-top: 6px;
   border: 1px solid #ccc;
-  border-radius: 8px;
+  border-radius: 7px;
   box-sizing: border-box;
   font-size: 16px;
 }
@@ -38,20 +41,30 @@
   margin-top: 15px;
   background: #087b45;
   color: white;
-  border: 0;
-  border-radius: 8px;
+  border: none;
+  border-radius: 7px;
   font-size: 16px;
+}
+.checkbox-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px;
+  background: #f1f8f3;
+  border-radius: 8px;
+}
+.checkbox-row input {
+  width: auto;
+  margin-top: 4px;
+}
+.checkbox-row label {
+  margin: 0;
+  font-weight: normal;
 }
 #status {
   margin-top: 15px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.note {
-  background: #edf8f1;
-  padding: 10px;
-  border-radius: 8px;
-  font-size: 14px;
+  font-weight: bold;
 }
 </style>
 </head>
@@ -59,72 +72,64 @@
 <body>
 
 <div class="form-card">
-  <h2>अपना बिजनेस / सर्विस जोड़ें</h2>
+  <h2>अपनी सेवा जोड़ें</h2>
 
-  <p class="note">
-    अपनी सर्विस की सही जानकारी और कीमत भरें।
-    आपका फोन नंबर और पूरा पता निजी रखा जाएगा।
-  </p>
-
-  <p id="loginStatus">लॉगिन जाँच रहे हैं...</p>
+  <p id="loginStatus">लॉगिन की जाँच हो रही है...</p>
 
   <form id="serviceForm" style="display:none;">
 
-    <label>बिजनेस / दुकान का नाम *</label>
-    <input id="business" required maxlength="100"
-      placeholder="जैसे: इकराम CSC सेंटर">
+    <label>दुकान / बिजनेस का नाम</label>
+    <input id="business" required placeholder="जैसे: शर्मा जन सेवा केंद्र">
 
-    <label>सर्विस का नाम *</label>
-    <input id="service" required maxlength="100"
-      placeholder="जैसे: आय प्रमाण पत्र">
+    <label>सेवा का नाम</label>
+    <input id="service" required placeholder="जैसे: आय प्रमाण पत्र">
 
-    <label>कैटेगरी *</label>
+    <label>कैटेगरी</label>
     <select id="category" required>
       <option value="">कैटेगरी चुनें</option>
-      <option value="सरकारी दस्तावेज">सरकारी दस्तावेज</option>
+      <option value="सरकारी सेवा">सरकारी सेवा</option>
       <option value="ऑनलाइन सेवा">ऑनलाइन सेवा</option>
-      <option value="दुकान">दुकान</option>
+      <option value="प्रिंटिंग">प्रिंटिंग</option>
       <option value="मरम्मत">मरम्मत</option>
-      <option value="खेती">खेती</option>
       <option value="अन्य">अन्य</option>
     </select>
 
-    <label>सर्विस की कीमत (₹) *</label>
-    <input id="price" type="number" min="0" step="0.01"
-      required placeholder="जैसे: 50">
+    <label>कीमत (₹)</label>
+    <input id="price" type="number" min="0" required placeholder="सेवा की कीमत">
 
-    <label>कीमत किस प्रकार की है? *</label>
+    <label>कीमत का प्रकार</label>
     <select id="priceType" required>
-      <option value="">चुनें</option>
-      <option value="fixed">फिक्स कीमत</option>
+      <option value="fixed">निश्चित कीमत</option>
       <option value="starting">शुरुआती कीमत</option>
       <option value="range">अनुमानित कीमत</option>
       <option value="free">मुफ्त</option>
     </select>
 
-    <label>मोबाइल नंबर *</label>
-    <input id="phone" type="tel" inputmode="numeric"
-      maxlength="10" minlength="10" required
-      placeholder="10 अंकों का मोबाइल नंबर">
+    <label>मोबाइल नंबर (10 अंक)</label>
+    <input id="phone" type="tel" maxlength="10" required
+      placeholder="अपना मोबाइल नंबर">
 
-    <label>पूरा पता *</label>
-    <input id="address" required maxlength="250"
-      placeholder="गाँव, पोस्ट, जिला">
+    <label>दुकान का पता / गांव</label>
+    <textarea id="address" required
+      placeholder="गांव, बाजार और दुकान का पता"></textarea>
 
-    <label>लोकेशन *</label>
-    <button type="button" id="gpsButton">
-      <span id="gpsText">मेरी लोकेशन प्राप्त करें</span>
-    </button>
+    <label>लोकेशन</label>
+    <input id="latitude" type="number" step="any" required
+      placeholder="Latitude">
+    <input id="longitude" type="number" step="any" required
+      placeholder="Longitude">
 
-    <input id="latitude" type="number" step="any"
-      required readonly placeholder="Latitude">
+    <button type="button" id="gpsButton">मेरी GPS लोकेशन लें</button>
 
-    <input id="longitude" type="number" step="any"
-      required readonly placeholder="Longitude">
+    <div class="checkbox-row">
+      <input type="checkbox" id="showWhatsApp">
+      <label for="showWhatsApp">
+        मैं सहमत हूँ कि मेरा WhatsApp नंबर ग्राहकों को दिखाया जाए,
+        ताकि वे मुझसे संपर्क कर सकें।
+      </label>
+    </div>
 
-    <button type="submit" id="saveButton">
-      सर्विस सेव करें
-    </button>
+    <button type="submit" id="submitButton">सेवा जोड़ें</button>
 
   </form>
 
@@ -153,53 +158,56 @@ const auth = firebase.auth();
 const db = firebase.firestore();
 
 const form = document.getElementById("serviceForm");
-const statusBox = document.getElementById("status");
 const loginStatus = document.getElementById("loginStatus");
-const saveButton = document.getElementById("saveButton");
+const statusBox = document.getElementById("status");
+const submitButton = document.getElementById("submitButton");
 
 auth.onAuthStateChanged(user => {
   if (user) {
     loginStatus.textContent = "आप लॉगिन हैं।";
     form.style.display = "block";
   } else {
-    loginStatus.textContent = "कृपया पहले लॉगिन करें।";
+    loginStatus.textContent = "पहले लॉगिन करें।";
     form.style.display = "none";
-    statusBox.textContent = "लॉगिन पेज खोलें।";
-    const link = document.createElement("a");
-    link.href = "login.html";
-    link.textContent = " लॉगिन करें";
-    statusBox.appendChild(link);
+    statusBox.textContent = "";
   }
 });
 
 document.getElementById("gpsButton").addEventListener("click", () => {
-  const gpsText = document.getElementById("gpsText");
-
   if (!navigator.geolocation) {
-    statusBox.textContent = "आपके फोन में GPS उपलब्ध नहीं है।";
+    statusBox.textContent = "आपके ब्राउज़र में GPS उपलब्ध नहीं है।";
     return;
   }
 
-  gpsText.textContent = "लोकेशन प्राप्त हो रही है...";
+  statusBox.textContent = "लोकेशन प्राप्त हो रही है...";
 
   navigator.geolocation.getCurrentPosition(
     position => {
       document.getElementById("latitude").value =
         position.coords.latitude;
-
       document.getElementById("longitude").value =
         position.coords.longitude;
 
-      gpsText.textContent = "लोकेशन प्राप्त हो गई ✓";
-      statusBox.textContent = "GPS लोकेशन सफलतापूर्वक मिली।";
+      statusBox.textContent = "GPS लोकेशन मिल गई।";
     },
     error => {
-      gpsText.textContent = "मेरी लोकेशन प्राप्त करें";
       statusBox.textContent =
-        "लोकेशन नहीं मिली। GPS चालू करके अनुमति दें।";
+        "लोकेशन नहीं मिली। GPS और ब्राउज़र अनुमति जाँचें।";
     },
     { enableHighAccuracy: true, timeout: 15000 }
   );
+});
+
+document.getElementById("priceType").addEventListener("change", event => {
+  const priceInput = document.getElementById("price");
+
+  if (event.target.value === "free") {
+    priceInput.value = 0;
+    priceInput.readOnly = true;
+  } else {
+    priceInput.readOnly = false;
+    if (priceInput.value === "0") priceInput.value = "";
+  }
 });
 
 form.addEventListener("submit", async event => {
@@ -221,87 +229,91 @@ form.addEventListener("submit", async event => {
   const address = document.getElementById("address").value.trim();
   const latitude = Number(document.getElementById("latitude").value);
   const longitude = Number(document.getElementById("longitude").value);
+  const showWhatsApp = document.getElementById("showWhatsApp").checked;
 
-  if (!business || !service || !category || !priceType || !address) {
+  if (!business || !service || !category || !address) {
     statusBox.textContent = "सभी जरूरी जानकारी भरें।";
     return;
   }
 
-  if (!Number.isFinite(price) || price < 0) {
-    statusBox.textContent = "सही कीमत भरें।";
-    return;
-  }
-
-  if (priceType === "free" && price !== 0) {
-    statusBox.textContent = "मुफ्त सर्विस की कीमत 0 होनी चाहिए।";
+  if (!Number.isFinite(price) || price < 0 ||
+      (priceType === "free" && price !== 0)) {
+    statusBox.textContent = "कीमत सही भरें।";
     return;
   }
 
   if (!/^[0-9]{10}$/.test(phone)) {
-    statusBox.textContent = "सही 10 अंकों का मोबाइल नंबर भरें।";
+    statusBox.textContent = "10 अंकों का सही मोबाइल नंबर भरें।";
     return;
   }
 
-  if (
-    !document.getElementById("latitude").value ||
-    !document.getElementById("longitude").value ||
-    !Number.isFinite(latitude) ||
-    !Number.isFinite(longitude)
-  ) {
-    statusBox.textContent = "पहले GPS लोकेशन प्राप्त करें।";
+  if (!Number.isFinite(latitude) || !Number.isFinite(longitude) ||
+      latitude < -90 || latitude > 90 ||
+      longitude < -180 || longitude > 180) {
+    statusBox.textContent = "सही GPS लोकेशन भरें।";
     return;
   }
 
-  saveButton.disabled = true;
-  saveButton.textContent = "सेव हो रहा है...";
-  statusBox.textContent = "कृपया प्रतीक्षा करें...";
+  submitButton.disabled = true;
+  submitButton.textContent = "सेव हो रहा है...";
+  statusBox.textContent = "कृपया इंतजार करें...";
 
   try {
-    const timestamp = firebase.firestore.FieldValue.serverTimestamp();
+    const serviceRef = db.collection("services").doc();
+    const batch = db.batch();
 
     const publicData = {
-      business,
-      service,
-      category,
-      price,
-      priceType,
-      latitude,
-      longitude,
+      business: business,
+      service: service,
+      category: category,
+      price: price,
+      priceType: priceType,
+      latitude: latitude,
+      longitude: longitude,
       isPublic: true,
-      createdAt: timestamp
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
     };
 
     const privateData = {
       ownerUid: user.uid,
-      phone,
-      address,
+      phone: phone,
+      address: address,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     };
 
-    const batch = db.batch();
-
-    const serviceRef = db.collection("services").doc();
-    const privateRef = db.collection("service_private").doc(serviceRef.id);
-
     batch.set(serviceRef, publicData);
-    batch.set(privateRef, privateData);
+
+    batch.set(
+      db.collection("service_private").doc(serviceRef.id),
+      privateData
+    );
+
+    if (showWhatsApp) {
+      batch.set(
+        db.collection("service_contact").doc(serviceRef.id),
+        {
+          whatsappNumber: phone,
+          enabled: true,
+          createdAt: firebase.firestore.FieldValue.serverTimestamp()
+        }
+      );
+    }
 
     await batch.commit();
 
-    statusBox.textContent =
-      "सर्विस सफलतापूर्वक सेव हो गई!";
+    statusBox.textContent = showWhatsApp
+      ? "सेवा जुड़ गई! WhatsApp संपर्क भी सार्वजनिक किया गया।"
+      : "सेवा जुड़ गई! आपका मोबाइल नंबर निजी रखा गया।";
 
     form.reset();
-    document.getElementById("gpsText").textContent =
-      "मेरी लोकेशन प्राप्त करें";
 
   } catch (error) {
     console.error(error);
     statusBox.textContent =
-      "सेव नहीं हुई: " + error.code + " - " + error.message;
+      "सेव नहीं हुआ: " + error.message;
   } finally {
-    saveButton.disabled = false;
-    saveButton.textContent = "सर्विस सेव करें";
+    submitButton.disabled = false;
+    submitButton.textContent = "सेवा जोड़ें";
   }
 });
 </script>
