@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087b45">
+<title>सर्विस खोजें - Apna Gaon</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: #f3f7f4;
+  color: #222;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #087b45;
+  color: white;
+  padding: 17px;
+}
+
+header h2 { margin: 0 0 5px; }
+
+header a {
+  color: white;
+  text-decoration: none;
+}
+
+.container {
+  padding: 14px;
+  max-width: 650px;
+  margin: auto;
+}
+
+.search-box, .service-card {
+  background: white;
+  padding: 15px;
+  border-radius: 12px;
+  margin-bottom: 13px;
+  box-shadow: 0 2px 8px #0000000d;
+}
+
+input, select, button {
+  width: 100%;
+  padding: 12px;
+  margin-top: 9px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+button {
+  background: #087b45;
+  color: white;
+  border: none;
+  font-weight: bold;
+}
+
+.service-card h3 {
+  color: #087b45;
+  margin: 0 0 8px;
+}
+
+.price {
+  font-size: 19px;
+  font-weight: bold;
+  color: #087b45;
+}
+
+.meta {
+  color: #666;
+  font-size: 14px;
+  margin-top: 7px;
+}
+
+#status {
+  text-align: center;
+  padding: 12px;
+  color: #555;
+}
+
+.empty {
+  text-align: center;
+  padding: 20px;
+  color: #666;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h2>Apna Gaon</h2>
+  <div>अपने आसपास सर्विस खोजें</div>
+  <p><a href="index.html">← होम पेज पर जाएँ</a></p>
+</header>
+
+<div class="container">
+
+  <div class="search-box">
+    <h3>सर्विस खोजें</h3>
+
+    <input id="searchInput"
+      placeholder="सर्विस या दुकान का नाम लिखें">
+
+    <select id="categoryFilter">
+      <option value="">सभी कैटेगरी</option>
+      <option value="सरकारी दस्तावेज">सरकारी दस्तावेज</option>
+      <option value="ऑनलाइन सेवा">ऑनलाइन सेवा</option>
+      <option value="दुकान">दुकान</option>
+      <option value="मरम्मत">मरम्मत</option>
+      <option value="खेती">खेती</option>
+      <option value="अन्य">अन्य</option>
+    </select>
+
+    <select id="sortFilter">
+      <option value="nearest">नजदीकी सर्विस पहले</option>
+      <option value="cheapest">सबसे कम कीमत पहले</option>
+    </select>
+
+    <button id="locationButton">
+      मेरी लोकेशन चालू करें
+    </button>
+  </div>
+
+  <div id="status">सर्विस लोड हो रही हैं...</div>
+  <div id="serviceResults"></div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCsS50NzPVigjsakKd8JpdTbX9_31MdL54",
+  authDomain: "apna-gaon-78dde.firebaseapp.com",
+  projectId: "apna-gaon-78dde",
+  storageBucket: "apna-gaon-78dde.firebasestorage.app",
+  messagingSenderId: "445212135532",
+  appId: "1:445212135532:web:d9bc3918760c4083dd8849"
+};
+
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+
+const db = firebase.firestore();
+
+let services = [];
+let userLocation = null;
+
+const results = document.getElementById("serviceResults");
+const statusBox = document.getElementById("status");
+
+function distanceKm(lat1, lon1, lat2, lon2) {
+  const rad = value => value * Math.PI / 180;
+  const dLat = rad(lat2 - lat1);
+  const dLon = rad(lon2 - lon1);
+
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(lat1)) *
+    Math.cos(rad(lat2)) *
+    Math.sin(dLon / 2) ** 2;
+
+  return 6371 * 2 * Math.atan2(
+    Math.sqrt(a), Math.sqrt(1 - a)
+  );
+}
+
+function renderServices() {
+  const search = document.getElementById("searchInput")
+    .value.trim().toLowerCase();
+
+  const category = document.getElementById("categoryFilter").value;
+  const sort = document.getElementById("sortFilter").value;
+
+  let filtered = services.filter(item => {
+    const matchesSearch =
+      (item.business || "").toLowerCase().includes(search) ||
+      (item.service || "").toLowerCase().includes(search);
+
+    const matchesCategory =
+      !category || item.category === category;
+
+    return matchesSearch && matchesCategory;
+  });
+
+  filtered = filtered.map(item => {
+    let distance = null;
+
+    if (
+      userLocation &&
+      Number.isFinite(item.latitude) &&
+      Number.isFinite(item.longitude)
+    ) {
+      distance = distanceKm(
+        userLocation.latitude,
+        userLocation.longitude,
+        item.latitude,
+        item.longitude
+      );
+    }
+
+    return { ...item, distance };
+  });
+
+  if (sort === "cheapest") {
+    filtered.sort((a, b) => a.price - b.price);
+  } else if (userLocation) {
+    filtered.sort((a, b) => {
+      if (a.distance === null) return 1;
+      if (b.distance === null) return -1;
+      return a.distance - b.distance;
+    });
+  }
+
+  results.innerHTML = "";
+
+  if (filtered.length === 0) {
+    results.innerHTML =
+      '<div class="empty">अभी कोई सर्विस नहीं मिली।</div>';
+    return;
+  }
+
+  filtered.forEach(item => {
+    const card = document.createElement("div");
+    card.className = "service-card";
+
+    const heading = document.createElement("h3");
+    heading.textContent = item.service || "सर्विस";
+
+    const business = document.createElement("div");
+    business.textContent = item.business || "बिजनेस";
+
+    const price = document.createElement("div");
+    price.className = "price";
+    price.textContent =
+      item.priceType === "free"
+        ? "मुफ्त"
+        : "₹" + item.price +
+          (item.priceType === "starting" ? " से शुरू" : "");
+
+    const categoryText = document.createElement("div");
+    categoryText.className = "meta";
+    categoryText.textContent =
+      "कैटेगरी: " + (item.category || "अन्य");
+
+    const distanceText = document.createElement("div");
+    distanceText.className = "meta";
+
+    if (item.distance !== null) {
+      distanceText.textContent =
+        "आपसे दूरी: " + item.distance.toFixed(1) + " किमी";
+    } else {
+      distanceText.textContent = "दूरी देखने के लिए GPS चालू करें";
+    }
+
+    card.append(
+      heading,
+      business,
+      price,
+      categoryText,
+      distanceText
+    );
+
+    results.appendChild(card);
+  });
+}
+
+async function loadServices() {
+  statusBox.textContent = "सर्विस लोड हो रही हैं...";
+
+  try {
+    const snapshot = await db.collection("services")
+      .where("isPublic", "==", true)
+      .get();
+
+    services = snapshot.docs.map(doc => doc.data());
+
+    statusBox.textContent =
+      "कुल " + services.length + " सार्वजनिक सर्विस मिलीं।";
+
+    renderServices();
+
+  } catch (error) {
+    console.error(error);
+    statusBox.textContent =
+      "सर्विस लोड नहीं हुई: " + error.code;
+  }
+}
+
+document.getElementById("locationButton")
+  .addEventListener("click", () => {
+
+  if (!navigator.geolocation) {
+    statusBox.textContent = "GPS उपलब्ध नहीं है।";
+    return;
+  }
+
+  statusBox.textContent = "आपकी लोकेशन प्राप्त हो रही है...";
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      userLocation = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude
+      };
+
+      document.getElementById("locationButton").textContent =
+        "लोकेशन चालू है ✓";
+
+      statusBox.textContent = "नजदीकी सर्विस दिखाई जा रही हैं।";
+      renderServices();
+    },
+    () => {
+      statusBox.textContent =
+        "GPS अनुमति दें या फोन की लोकेशन चालू करें।";
+    },
+    { enableHighAccuracy: true, timeout: 15000 }
+  );
+});
+
+document.getElementById("searchInput")
+  .addEventListener("input", renderServices);
+
+document.getElementById("categoryFilter")
+  .addEventListener("change", renderServices);
+
+document.getElementById("sortFilter")
+  .addEventListener("change", renderServices);
+
+loadServices();
+</script>
+
+</body>
+</html>
