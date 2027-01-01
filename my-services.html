@@ -7,83 +7,43 @@
 <meta name="theme-color" content="#087b45">
 <title>मेरी सर्विस - Apna Gaon</title>
 <link rel="stylesheet" href="style.css">
-
 <style>
-.page-header {
-  background: #087b45;
-  color: white;
-  padding: 18px;
-  text-align: center;
-}
-.page-header h2 { margin: 0 0 6px; }
-.container {
-  max-width: 700px;
-  margin: auto;
-  padding: 15px;
-}
-.service-card {
-  background: white;
-  border-radius: 12px;
-  padding: 16px;
-  margin-bottom: 15px;
-  box-shadow: 0 2px 8px #00000012;
-}
-.service-card h3 { margin: 0 0 8px; color: #087b45; }
-.service-card p { margin: 7px 0; }
-.status {
-  display: inline-block;
-  padding: 5px 10px;
-  border-radius: 20px;
-  font-size: 13px;
-  margin: 8px 0;
-}
-.on { background: #d8f5df; color: #087b45; }
-.off { background: #ffe2e2; color: #b42318; }
-.action-btn {
-  border: 0;
-  border-radius: 8px;
-  padding: 11px 15px;
-  width: 100%;
-  color: white;
-  background: #087b45;
-  font-size: 15px;
-  margin-top: 8px;
-  cursor: pointer;
-}
-.action-btn.off-btn { background: #b42318; }
-.action-btn:disabled { opacity: .6; }
-.message {
-  padding: 12px;
-  border-radius: 8px;
-  margin: 12px 0;
-  background: #eef7f1;
-}
-.empty { text-align: center; padding: 25px 10px; }
-a.home-link { color: white; text-decoration: none; }
+.page-header{background:#087b45;color:white;padding:18px;text-align:center}
+.page-header h2{margin:0 0 6px}
+.home-link{color:white}
+.container{max-width:700px;margin:auto;padding:15px}
+.service-card{background:white;border-radius:12px;padding:16px;margin-bottom:15px;box-shadow:0 2px 8px #00000012}
+.service-card h3{margin:0 0 8px;color:#087b45}
+.service-card p{margin:7px 0}
+.status{display:inline-block;padding:5px 10px;border-radius:20px;font-size:13px;margin:8px 0}
+.on{background:#d8f5df;color:#087b45}
+.off{background:#ffe2e2;color:#b42318}
+.action-btn{border:0;border-radius:8px;padding:11px 15px;width:100%;color:white;background:#087b45;font-size:15px;margin-top:8px;cursor:pointer}
+.off-btn{background:#b42318}
+.action-btn:disabled{opacity:.6}
+.price-box{background:#f5f8f6;padding:12px;border-radius:9px;margin-top:14px}
+.price-box label{display:block;margin:10px 0 5px;font-weight:bold}
+.price-box input,.price-box select{width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;box-sizing:border-box;font-size:15px;background:white}
+.message{padding:12px;border-radius:8px;margin:12px 0;background:#eef7f1}
+.empty{text-align:center;padding:25px 10px}
 </style>
 </head>
-
 <body>
 
 <header class="page-header">
-  <h2>🌾 Apna Gaon</h2>
-  <p>मेरी सर्विस</p>
-  <a class="home-link" href="index.html">← होम पेज पर जाएँ</a>
+<h2>🌾 Apna Gaon</h2>
+<p>मेरी सर्विस</p>
+<a class="home-link" href="index.html">← होम पेज पर जाएँ</a>
 </header>
 
 <main class="container">
-
-  <div id="loginBox" class="message" style="display:none;">
-    <p>अपनी सर्विस देखने के लिए पहले लॉगिन करें।</p>
-    <a href="login.html">लॉगिन करें</a>
-  </div>
-
-  <div id="loading" class="message">आपकी सर्विस लोड हो रही हैं...</div>
-
-  <div id="error" class="message" style="display:none;"></div>
-
-  <div id="serviceList"></div>
-
+<div id="loginBox" class="message" style="display:none">
+अपनी सर्विस देखने के लिए पहले <a href="login.html">लॉगिन करें</a>।
+</div>
+<div id="loading" class="message">आपकी सर्विस लोड हो रही हैं...</div>
+<div id="error" class="message" style="display:none"></div>
+<div id="success" class="message" style="display:none"></div>
+<div id="serviceList"></div>
 </main>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -101,189 +61,215 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
-
 const auth = firebase.auth();
 const db = firebase.firestore();
 
 const loading = document.getElementById("loading");
-const loginBox = document.getElementById("loginBox");
 const serviceList = document.getElementById("serviceList");
 const errorBox = document.getElementById("error");
+const successBox = document.getElementById("success");
+
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#039;"
+  })[char]);
+}
 
 function showError(message) {
   errorBox.textContent = message;
   errorBox.style.display = "block";
+  successBox.style.display = "none";
 }
 
-function hideError() {
+function showSuccess(message) {
+  successBox.textContent = message;
+  successBox.style.display = "block";
   errorBox.style.display = "none";
 }
 
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
+function hideMessages() {
+  errorBox.style.display = "none";
+  successBox.style.display = "none";
 }
 
 async function loadServices(user) {
   loading.style.display = "block";
   serviceList.innerHTML = "";
-  hideError();
+  hideMessages();
 
   try {
-    const privateSnapshot = await db.collection("service_private")
-      .where("ownerUid", "==", user.uid)
-      .get();
+    const snapshot = await db.collection("service_private")
+      .where("ownerUid", "==", user.uid).get();
 
     loading.style.display = "none";
 
-    if (privateSnapshot.empty) {
+    if (snapshot.empty) {
       serviceList.innerHTML = `
         <div class="service-card empty">
           <h3>अभी कोई सर्विस नहीं मिली।</h3>
-          <p>आपने अभी तक कोई सर्विस नहीं जोड़ी है।</p>
           <a href="add-service.html">नई सर्विस जोड़ें</a>
         </div>`;
       return;
     }
 
-    for (const privateDoc of privateSnapshot.docs) {
-      const serviceId = privateDoc.id;
+    for (const privateDoc of snapshot.docs) {
+      const id = privateDoc.id;
       const privateData = privateDoc.data();
 
       try {
-        const serviceDoc = await db.collection("services")
-          .doc(serviceId).get();
-
+        const serviceDoc = await db.collection("services").doc(id).get();
         if (!serviceDoc.exists) continue;
 
-        const service = serviceDoc.data();
+        const s = serviceDoc.data();
 
         let contactExists = false;
-        let whatsappEnabled = false;
+        let enabled = false;
 
         try {
-          const contactDoc = await db.collection("service_contact")
-            .doc(serviceId).get();
-
+          const contactDoc = await db.collection("service_contact").doc(id).get();
           if (contactDoc.exists) {
             contactExists = true;
-            whatsappEnabled = contactDoc.data().enabled === true;
+            enabled = contactDoc.data().enabled === true;
           }
-        } catch (contactError) {
-          console.error("Contact read error:", contactError);
+        } catch (e) {
+          console.error("Contact read error:", e);
         }
 
         const card = document.createElement("div");
         card.className = "service-card";
-        card.id = "card-" + serviceId;
 
         card.innerHTML = `
-          <h3>${escapeHTML(service.service || "सर्विस")}</h3>
-          <p><b>बिजनेस:</b> ${escapeHTML(service.business || "-")}</p>
-          <p><b>कैटेगरी:</b> ${escapeHTML(service.category || "-")}</p>
-          <p><b>कीमत:</b> ₹${escapeHTML(service.price ?? "0")}
-          (${escapeHTML(service.priceType || "निश्चित")})</p>
+          <h3>${escapeHTML(s.service || "सर्विस")}</h3>
+          <p><b>बिजनेस:</b> ${escapeHTML(s.business || "-")}</p>
+          <p><b>कैटेगरी:</b> ${escapeHTML(s.category || "-")}</p>
+
+          <p><b>मौजूदा कीमत:</b>
+            ₹<span id="current-price-${id}">${escapeHTML(s.price)}</span>
+            (<span id="current-type-${id}">${escapeHTML(s.priceType || "निश्चित")}</span>)
+          </p>
+
+          <div class="price-box">
+            <b>💰 कीमत बदलें</b>
+            <label>नई कीमत (₹)</label>
+            <input type="number" min="0" step="0.01"
+              id="price-${id}" value="${escapeHTML(s.price)}">
+
+            <label>कीमत का प्रकार</label>
+            <select id="type-${id}">
+              <option value="निश्चित" ${s.priceType === "निश्चित" ? "selected" : ""}>निश्चित कीमत</option>
+              <option value="शुरुआती" ${s.priceType === "शुरुआती" ? "selected" : ""}>शुरुआती कीमत</option>
+              <option value="रेंज" ${s.priceType === "रेंज" ? "selected" : ""}>कीमत की रेंज</option>
+              <option value="मुफ्त" ${s.priceType === "मुफ्त" ? "selected" : ""}>मुफ्त</option>
+            </select>
+
+            <button class="action-btn" id="save-${id}">कीमत अपडेट करें</button>
+          </div>
 
           <p><b>WhatsApp संपर्क:</b></p>
-          <span class="status ${whatsappEnabled ? "on" : "off"}"
-            id="status-${serviceId}">
-            ${whatsappEnabled ? "चालू है" : "बंद है"}
+          <span class="status ${enabled ? "on" : "off"}" id="status-${id}">
+            ${enabled ? "चालू है" : "बंद है"}
           </span>
-
-          <button class="action-btn ${whatsappEnabled ? "off-btn" : ""}"
-            id="button-${serviceId}">
-            ${whatsappEnabled ? "WhatsApp बंद करें" : "WhatsApp चालू करें"}
+          <button class="action-btn ${enabled ? "off-btn" : ""}" id="wa-${id}">
+            ${enabled ? "WhatsApp बंद करें" : "WhatsApp चालू करें"}
           </button>
         `;
 
         serviceList.appendChild(card);
 
-        document.getElementById("button-" + serviceId)
-          .addEventListener("click", () => {
-            toggleWhatsApp(
-              serviceId,
-              privateData,
-              contactExists,
-              whatsappEnabled
-            );
-          });
+        document.getElementById("save-" + id).addEventListener("click", () => {
+          updatePrice(id);
+        });
 
-      } catch (itemError) {
-        console.error("Service load error:", serviceId, itemError);
+        document.getElementById("wa-" + id).addEventListener("click", () => {
+          toggleWhatsApp(id, privateData);
+        });
+
+      } catch (e) {
+        console.error("Service load error:", id, e);
       }
     }
 
     if (!serviceList.children.length) {
-      serviceList.innerHTML = `
-        <div class="service-card empty">
-          आपकी सर्विस अभी दिखाई नहीं दे रही है।
-        </div>`;
+      serviceList.innerHTML = `<div class="service-card empty">आपकी सर्विस अभी दिखाई नहीं दे रही है।</div>`;
     }
 
-  } catch (error) {
+  } catch (e) {
     loading.style.display = "none";
-    console.error(error);
-
-    showError(
-      "सर्विस लोड नहीं हुई। इंटरनेट और Firebase Rules जाँचें। " +
-      error.message
-    );
+    showError("सर्विस लोड नहीं हुई: " + e.message);
   }
 }
 
-async function toggleWhatsApp(
-  serviceId,
-  privateData,
-  contactExists,
-  currentlyEnabled
-) {
-  const button = document.getElementById("button-" + serviceId);
-  const status = document.getElementById("status-" + serviceId);
+async function updatePrice(id) {
+  const priceInput = document.getElementById("price-" + id);
+  const typeInput = document.getElementById("type-" + id);
+  const button = document.getElementById("save-" + id);
 
-  if (!button || !status) return;
+  const price = Number(priceInput.value);
+  const type = typeInput.value;
+
+  hideMessages();
+
+  if (priceInput.value.trim() === "" || !Number.isFinite(price) || price < 0) {
+    showError("कृपया सही कीमत दर्ज करें।");
+    return;
+  }
 
   button.disabled = true;
-  button.textContent = "कृपया इंतजार करें...";
-  hideError();
+  button.textContent = "अपडेट हो रहा है...";
 
   try {
-    const contactRef = db.collection("service_contact").doc(serviceId);
+    await db.collection("services").doc(id).update({
+      price: price,
+      priceType: type
+    });
 
-    if (currentlyEnabled) {
-      await contactRef.update({
-        enabled: false
-      });
+    document.getElementById("current-price-" + id).textContent = price;
+    document.getElementById("current-type-" + id).textContent = type;
 
+    showSuccess("कीमत सफलतापूर्वक अपडेट हो गई।");
+    button.textContent = "अपडेट हो गया";
+
+  } catch (e) {
+    showError("कीमत अपडेट नहीं हुई: " + e.message);
+    button.textContent = "कीमत अपडेट करें";
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function toggleWhatsApp(id, privateData) {
+  const button = document.getElementById("wa-" + id);
+  const status = document.getElementById("status-" + id);
+  const enabled = status.textContent.trim() === "चालू है";
+
+  button.disabled = true;
+  hideMessages();
+
+  try {
+    const ref = db.collection("service_contact").doc(id);
+    const doc = await ref.get();
+
+    if (enabled) {
+      await ref.update({enabled:false});
       status.textContent = "बंद है";
       status.className = "status off";
       button.textContent = "WhatsApp चालू करें";
       button.className = "action-btn";
-
-    } else if (contactExists) {
-      await contactRef.update({
-        enabled: true
-      });
-
+    } else if (doc.exists) {
+      await ref.update({enabled:true});
       status.textContent = "चालू है";
       status.className = "status on";
       button.textContent = "WhatsApp बंद करें";
       button.className = "action-btn off-btn";
-
     } else {
       const phone = String(privateData.phone || "").replace(/\D/g, "");
 
       if (!/^[0-9]{10}$/.test(phone)) {
-        throw new Error(
-          "आपका मोबाइल नंबर सही नहीं है। अभी WhatsApp संपर्क चालू नहीं हो सकता।"
-        );
+        throw new Error("मोबाइल नंबर सही नहीं है।");
       }
 
-      await contactRef.set({
+      await ref.set({
         whatsappNumber: phone,
         enabled: true,
         createdAt: firebase.firestore.FieldValue.serverTimestamp()
@@ -295,27 +281,10 @@ async function toggleWhatsApp(
       button.className = "action-btn off-btn";
     }
 
-    // बटन की अगली कार्रवाई के लिए नया स्टेट
-    button.onclick = null;
-    button.replaceWith(button.cloneNode(true));
+    showSuccess("WhatsApp संपर्क की स्थिति बदल गई।");
 
-    const newButton = document.getElementById("button-" + serviceId);
-    newButton.addEventListener("click", () => {
-      const enabledNow = status.textContent === "चालू है";
-      toggleWhatsApp(
-        serviceId,
-        privateData,
-        true,
-        enabledNow
-      );
-    });
-
-  } catch (error) {
-    console.error(error);
-    showError("बदलाव नहीं हो पाया: " + error.message);
-    button.textContent = currentlyEnabled
-      ? "WhatsApp बंद करें"
-      : "WhatsApp चालू करें";
+  } catch (e) {
+    showError("WhatsApp अपडेट नहीं हुआ: " + e.message);
   } finally {
     button.disabled = false;
   }
@@ -323,15 +292,14 @@ async function toggleWhatsApp(
 
 auth.onAuthStateChanged(user => {
   if (user) {
-    loginBox.style.display = "none";
+    document.getElementById("loginBox").style.display = "none";
     loadServices(user);
   } else {
     loading.style.display = "none";
-    loginBox.style.display = "block";
+    document.getElementById("loginBox").style.display = "block";
     serviceList.innerHTML = "";
   }
 });
 </script>
-
 </body>
 </html>
