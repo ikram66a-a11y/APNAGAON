@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="hi">
 <head>
@@ -20,6 +19,7 @@
 .off{background:#ffe2e2;color:#b42318}
 .action-btn{border:0;border-radius:8px;padding:11px 15px;width:100%;color:white;background:#087b45;font-size:15px;margin-top:8px;cursor:pointer}
 .red-btn{background:#b42318}
+.blue-btn{background:#1769aa}
 .action-btn:disabled{opacity:.6}
 .price-box,.edit-box{padding:12px;border-radius:9px;margin-top:14px}
 .price-box{background:#f5f8f6}
@@ -28,9 +28,12 @@
 .price-box input,.price-box select,.edit-box input,.edit-box select{width:100%;padding:11px;border:1px solid #ccc;border-radius:7px;box-sizing:border-box;font-size:15px;background:white}
 .message{padding:12px;border-radius:8px;margin:12px 0;background:#eef7f1;overflow-wrap:anywhere}
 .empty{text-align:center;padding:25px 10px}
+.deleted-card{border:2px solid #f3b7b7;background:#fffafa}
+.deleted-card h3{color:#b42318}
 </style>
 </head>
 <body>
+
 <header class="page-header">
 <h2>🌾 Apna Gaon</h2>
 <p>मेरी सर्विस</p>
@@ -70,6 +73,8 @@ const serviceList = document.getElementById("serviceList");
 const errorBox = document.getElementById("error");
 const successBox = document.getElementById("success");
 
+let currentUser = null;
+
 const categories = [
   "सरकारी दस्तावेज",
   "ऑनलाइन सेवा",
@@ -81,15 +86,21 @@ const categories = [
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
   })[char]);
 }
 
 function categoryOptions(current) {
   const options = [...categories];
+
   if (current && !options.includes(current)) {
     options.push(current);
   }
+
   return options.map(category =>
     `<option value="${escapeHTML(category)}" ${category === current ? "selected" : ""}>${escapeHTML(category)}</option>`
   ).join("");
@@ -141,7 +152,9 @@ async function loadServices(user) {
         if (!serviceDoc.exists) continue;
 
         const s = serviceDoc.data();
+        const isDeleted = s.isDeleted === true;
         const isPublic = s.isPublic === true;
+
         let enabled = false;
 
         try {
@@ -154,8 +167,32 @@ async function loadServices(user) {
         }
 
         const card = document.createElement("div");
-        card.className = "service-card";
+        card.className = isDeleted
+          ? "service-card deleted-card"
+          : "service-card";
+
         card.id = "card-" + id;
+
+        if (isDeleted) {
+          card.innerHTML = `
+            <h3>${escapeHTML(s.service || "सर्विस")}</h3>
+            <p><b>बिजनेस:</b> ${escapeHTML(s.business || "-")}</p>
+            <p><b>कैटेगरी:</b> ${escapeHTML(s.category || "-")}</p>
+            <p><b>कीमत:</b> ₹${escapeHTML(s.price)}</p>
+            <span class="status off">सर्विस हटाई गई है</span>
+            <p>यह सर्विस ग्राहकों को दिखाई नहीं दे रही है।</p>
+            <button class="action-btn blue-btn" id="restore-${id}">
+              ↩️ सर्विस वापस लाएँ
+            </button>
+          `;
+
+          serviceList.appendChild(card);
+
+          document.getElementById("restore-" + id)
+            .addEventListener("click", () => restoreService(id));
+
+          continue;
+        }
 
         card.innerHTML = `
           <h3 id="name-${id}">${escapeHTML(s.service || "सर्विस")}</h3>
@@ -219,6 +256,11 @@ async function loadServices(user) {
           <button class="action-btn ${enabled ? "red-btn" : ""}" id="wa-${id}">
             ${enabled ? "WhatsApp बंद करें" : "WhatsApp चालू करें"}
           </button>
+
+          <hr>
+          <button class="action-btn red-btn" id="delete-${id}">
+            🗑️ सर्विस हटाएँ
+          </button>
         `;
 
         serviceList.appendChild(card);
@@ -235,13 +277,19 @@ async function loadServices(user) {
         document.getElementById("wa-" + id)
           .addEventListener("click", () => toggleWhatsApp(id, privateData));
 
+        document.getElementById("delete-" + id)
+          .addEventListener("click", () => deleteService(id));
+
       } catch (e) {
         console.error("Service load error:", id, e);
       }
     }
 
     if (!serviceList.children.length) {
-      serviceList.innerHTML = `<div class="service-card empty">आपकी सर्विस अभी दिखाई नहीं दे रही है।</div>`;
+      serviceList.innerHTML = `
+        <div class="service-card empty">
+          आपकी सर्विस अभी दिखाई नहीं दे रही है।
+        </div>`;
     }
 
   } catch (e) {
@@ -333,7 +381,9 @@ async function togglePublic(id) {
   hideMessages();
 
   try {
-    await db.collection("services").doc(id).update({isPublic: !isPublic});
+    await db.collection("services").doc(id).update({
+      isPublic: !isPublic
+    });
 
     if (isPublic) {
       status.textContent = "सर्विस बंद है";
@@ -410,11 +460,97 @@ async function toggleWhatsApp(id, privateData) {
   }
 }
 
+// सर्विस को स्थायी रूप से मिटाए बिना ग्राहकों से छिपाएँ
+async function deleteService(id) {
+  const confirmed = confirm(
+    "क्या आप वाकई यह सर्विस हटाना चाहते हैं?\n\n" +
+    "यह ग्राहकों को दिखाई देना बंद हो जाएगी।\n" +
+    "आप इसे बाद में वापस ला सकते हैं।"
+  );
+
+  if (!confirmed) return;
+
+  const button = document.getElementById("delete-" + id);
+  if (button) {
+    button.disabled = true;
+    button.textContent = "हटाई जा रही है...";
+  }
+
+  hideMessages();
+
+  try {
+    const contactRef = db.collection("service_contact").doc(id);
+    const contactDoc = await contactRef.get();
+
+    const batch = db.batch();
+
+    batch.update(db.collection("services").doc(id), {
+      isPublic: false,
+      isDeleted: true
+    });
+
+    if (contactDoc.exists) {
+      batch.update(contactRef, {
+        enabled: false
+      });
+    }
+
+    await batch.commit();
+
+    showSuccess("सर्विस हटा दी गई है। इसे बाद में वापस ला सकते हैं।");
+    await loadServices(currentUser);
+
+  } catch (e) {
+    showError("सर्विस नहीं हटाई जा सकी: " + e.message);
+    if (button) {
+      button.disabled = false;
+      button.textContent = "🗑️ सर्विस हटाएँ";
+    }
+  }
+}
+
+// हटाई गई सर्विस को वापस लाएँ
+async function restoreService(id) {
+  const confirmed = confirm(
+    "क्या आप इस सर्विस को वापस लाना चाहते हैं?\n\n" +
+    "वापस आने के बाद यह ग्राहकों को तभी दिखेगी " +
+    "जब आप इसे चालू करेंगे।"
+  );
+
+  if (!confirmed) return;
+
+  const button = document.getElementById("restore-" + id);
+  button.disabled = true;
+  button.textContent = "वापस लाई जा रही है...";
+
+  hideMessages();
+
+  try {
+    await db.collection("services").doc(id).update({
+      isDeleted: false,
+      isPublic: false
+    });
+
+    showSuccess(
+      "सर्विस वापस आ गई है। ग्राहकों को दिखाने के लिए सर्विस चालू करें।"
+    );
+
+    await loadServices(currentUser);
+
+  } catch (e) {
+    showError("सर्विस वापस नहीं आई: " + e.message);
+    button.disabled = false;
+    button.textContent = "↩️ सर्विस वापस लाएँ";
+  }
+}
+
 auth.onAuthStateChanged(user => {
   if (user) {
+    currentUser = user;
     document.getElementById("loginBox").style.display = "none";
     loadServices(user);
   } else {
+    currentUser = null;
     loading.style.display = "none";
     document.getElementById("loginBox").style.display = "block";
     serviceList.innerHTML = "";
