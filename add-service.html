@@ -4,8 +4,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087b45">
 <title>बिजनेस जोड़ें - Apna Gaon</title>
 <link rel="stylesheet" href="style.css">
+
 <style>
 .form-card {
   background:white;
@@ -22,6 +24,7 @@
 .form-card select,
 .form-card textarea {
   width:100%;
+  box-sizing:border-box;
   padding:13px;
   border:1px solid #ccc;
   border-radius:8px;
@@ -37,9 +40,21 @@
   border-radius:9px;
   font-size:17px;
 }
-.note {font-size:13px;color:#666}
+.form-card button:disabled {
+  opacity:0.6;
+}
+.note {
+  font-size:13px;
+  color:#666;
+}
+#message {
+  text-align:center;
+  font-weight:bold;
+  margin-top:15px;
+}
 </style>
 </head>
+
 <body>
 
 <header class="header">
@@ -47,10 +62,13 @@
 </header>
 
 <div class="form-card">
-<h2>अपना बिजनेस जोड़ें</h2>
-<p>ग्राहकों तक अपनी सर्विस पहुंचाएं।</p>
 
-<form id="serviceForm">
+<h2>अपना बिजनेस जोड़ें</h2>
+<p>ग्राहकों तक अपनी सर्विस पहुँचाएँ।</p>
+
+<p id="loginStatus">लॉगिन जाँच रहे हैं...</p>
+
+<form id="serviceForm" style="display:none;">
 
 <label>बिजनेस का नाम *</label>
 <input name="business" required
@@ -73,7 +91,8 @@ placeholder="जैसे आय प्रमाण पत्र">
 
 <label>कीमत (₹) *</label>
 <input name="price" type="number"
-min="0" required placeholder="कीमत लिखें">
+min="0" step="0.01" required
+placeholder="कीमत लिखें">
 
 <label>कीमत का प्रकार *</label>
 <select name="priceType" required>
@@ -87,6 +106,7 @@ min="0" required placeholder="कीमत लिखें">
 <label>मोबाइल नंबर *</label>
 <input name="phone" type="tel"
 pattern="[0-9]{10}" maxlength="10"
+inputmode="numeric"
 required placeholder="10 अंकों का नंबर">
 
 <label>पूरा पता *</label>
@@ -94,9 +114,11 @@ required placeholder="10 अंकों का नंबर">
 placeholder="गांव, जिला, राज्य और पिनकोड"></textarea>
 
 <label>दुकान की GPS लोकेशन *</label>
+
 <button type="button" id="gpsBtn">
 📍 GPS लोकेशन जोड़ें
 </button>
+
 <p id="gpsStatus" class="note">
 अभी लोकेशन नहीं जोड़ी गई।
 </p>
@@ -104,22 +126,67 @@ placeholder="गांव, जिला, राज्य और पिनको�
 <input type="hidden" name="latitude" id="latitude">
 <input type="hidden" name="longitude" id="longitude">
 
-<button type="submit">सर्विस पोस्ट करें</button>
+<button type="submit" id="submitBtn">
+सर्विस पोस्ट करें
+</button>
 
 <p class="note">
 * निशान वाली जानकारी भरना जरूरी है।
 </p>
+
 </form>
+
+<p id="message"></p>
+
 </div>
 
-<script>
-const gpsBtn = document.getElementById("gpsBtn");
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
-gpsBtn.addEventListener("click", () => {
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCsS50NzPVigjsakKd8JpdTbX9_31MdL54",
+  authDomain: "apna-gaon-78dde.firebaseapp.com",
+  projectId: "apna-gaon-78dde",
+  storageBucket: "apna-gaon-78dde.firebasestorage.app",
+  messagingSenderId: "445212135532",
+  appId: "1:445212135532:web:d9bc3918760c4083dd8849"
+};
+
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+const form = document.getElementById("serviceForm");
+const loginStatus = document.getElementById("loginStatus");
+const message = document.getElementById("message");
+const submitBtn = document.getElementById("submitBtn");
+
+let currentUser = null;
+
+auth.onAuthStateChanged(user => {
+  currentUser = user;
+
+  if (user) {
+    loginStatus.textContent = "✅ आप लॉगिन हैं।";
+    form.style.display = "block";
+  } else {
+    loginStatus.textContent = "पहले मोबाइल OTP से लॉगिन करें।";
+    form.style.display = "none";
+    message.innerHTML =
+      '<a href="login.html">लॉगिन करने के लिए यहाँ दबाएँ</a>';
+  }
+});
+
+document.getElementById("gpsBtn").addEventListener("click", () => {
   const status = document.getElementById("gpsStatus");
 
   if (!navigator.geolocation) {
-    status.textContent = "आपका ब्राउज़र GPS सपोर्ट नहीं करता।";
+    status.textContent = "आपके ब्राउज़र में GPS उपलब्ध नहीं है।";
     return;
   }
 
@@ -135,26 +202,86 @@ gpsBtn.addEventListener("click", () => {
 
       status.textContent = "✅ GPS लोकेशन जोड़ दी गई।";
     },
-    () => {
+    error => {
       status.textContent =
-        "लोकेशन नहीं मिली। अनुमति देकर दोबारा कोशिश करें।";
+        "लोकेशन नहीं मिली। GPS अनुमति जाँचें और दोबारा कोशिश करें।";
     },
-    {enableHighAccuracy:true, timeout:15000}
+    {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 60000
+    }
   );
 });
 
-document.getElementById("serviceForm")
-.addEventListener("submit", function(e) {
-  e.preventDefault();
+form.addEventListener("submit", async event => {
+  event.preventDefault();
 
-  if (!this.reportValidity()) return;
+  if (!form.reportValidity()) return;
 
-  if (!document.getElementById("latitude").value) {
-    alert("पहले GPS लोकेशन जोड़ें।");
+  if (!currentUser) {
+    message.textContent = "पहले लॉगिन करें।";
     return;
   }
 
-  alert("फॉर्म सही है! ऑनलाइन डेटाबेस जुड़ने के बाद सर्विस पोस्ट होगी।");
+  const latitude =
+    document.getElementById("latitude").value;
+
+  const longitude =
+    document.getElementById("longitude").value;
+
+  if (!latitude || !longitude) {
+    message.textContent = "पहले GPS लोकेशन जोड़ें।";
+    return;
+  }
+
+  const data = {
+    business: form.business.value.trim(),
+    service: form.service.value.trim(),
+    category: form.category.value,
+    price: Number(form.price.value),
+    priceType: form.priceType.value,
+    phone: form.phone.value.trim(),
+    address: form.address.value.trim(),
+    latitude: Number(latitude),
+    longitude: Number(longitude),
+    ownerUid: currentUser.uid,
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  };
+
+  if (data.price < 0 || !Number.isFinite(data.price)) {
+    message.textContent = "सही कीमत दर्ज करें।";
+    return;
+  }
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = "सेव हो रहा है...";
+  message.textContent = "";
+
+  try {
+    await db.collection("services").add(data);
+
+    message.style.color = "green";
+    message.textContent =
+      "✅ आपकी सर्विस Firebase में सफलतापूर्वक सेव हो गई!";
+
+    form.reset();
+
+    document.getElementById("gpsStatus").textContent =
+      "अभी लोकेशन नहीं जोड़ी गई।";
+
+  } catch (error) {
+    console.error("Firestore Error:", error);
+
+    message.style.color = "red";
+    message.textContent =
+      "सेव नहीं हुआ: " + error.code +
+      " - " + error.message;
+
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "सर्विस पोस्ट करें";
+  }
 });
 </script>
 
