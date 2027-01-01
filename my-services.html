@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#087b45">
 <title>मेरी सर्विस - Apna Gaon</title>
 <link rel="stylesheet" href="style.css">
+
 <style>
 .page-header{background:#087b45;color:white;padding:18px;text-align:center}
 .page-header h2{margin:0 0 6px}
@@ -19,7 +20,8 @@
 .on{background:#d8f5df;color:#087b45}
 .off{background:#ffe2e2;color:#b42318}
 .action-btn{border:0;border-radius:8px;padding:11px 15px;width:100%;color:white;background:#087b45;font-size:15px;margin-top:8px;cursor:pointer}
-.off-btn{background:#b42318}
+.red-btn{background:#b42318}
+.gray-btn{background:#555}
 .action-btn:disabled{opacity:.6}
 .price-box{background:#f5f8f6;padding:12px;border-radius:9px;margin-top:14px}
 .price-box label{display:block;margin:10px 0 5px;font-weight:bold}
@@ -28,22 +30,22 @@
 .empty{text-align:center;padding:25px 10px}
 </style>
 </head>
-<body>
 
+<body>
 <header class="page-header">
-<h2>🌾 Apna Gaon</h2>
-<p>मेरी सर्विस</p>
-<a class="home-link" href="index.html">← होम पेज पर जाएँ</a>
+  <h2>🌾 Apna Gaon</h2>
+  <p>मेरी सर्विस</p>
+  <a class="home-link" href="index.html">← होम पेज पर जाएँ</a>
 </header>
 
 <main class="container">
-<div id="loginBox" class="message" style="display:none">
-अपनी सर्विस देखने के लिए पहले <a href="login.html">लॉगिन करें</a>।
-</div>
-<div id="loading" class="message">आपकी सर्विस लोड हो रही हैं...</div>
-<div id="error" class="message" style="display:none"></div>
-<div id="success" class="message" style="display:none"></div>
-<div id="serviceList"></div>
+  <div id="loginBox" class="message" style="display:none">
+    अपनी सर्विस देखने के लिए <a href="login.html">लॉगिन करें</a>।
+  </div>
+  <div id="loading" class="message">आपकी सर्विस लोड हो रही हैं...</div>
+  <div id="error" class="message" style="display:none"></div>
+  <div id="success" class="message" style="display:none"></div>
+  <div id="serviceList"></div>
 </main>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -61,6 +63,7 @@ const firebaseConfig = {
 };
 
 firebase.initializeApp(firebaseConfig);
+
 const auth = firebase.auth();
 const db = firebase.firestore();
 
@@ -71,8 +74,11 @@ const successBox = document.getElementById("success");
 
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;",
-    '"':"&quot;", "'":"&#039;"
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#039;"
   })[char]);
 }
 
@@ -122,6 +128,7 @@ async function loadServices(user) {
         if (!serviceDoc.exists) continue;
 
         const s = serviceDoc.data();
+        const isPublic = s.isPublic === true;
 
         let contactExists = false;
         let enabled = false;
@@ -138,6 +145,7 @@ async function loadServices(user) {
 
         const card = document.createElement("div");
         card.className = "service-card";
+        card.id = "card-" + id;
 
         card.innerHTML = `
           <h3>${escapeHTML(s.service || "सर्विस")}</h3>
@@ -145,9 +153,8 @@ async function loadServices(user) {
           <p><b>कैटेगरी:</b> ${escapeHTML(s.category || "-")}</p>
 
           <p><b>मौजूदा कीमत:</b>
-            ₹<span id="current-price-${id}">${escapeHTML(s.price)}</span>
-            (<span id="current-type-${id}">${escapeHTML(s.priceType || "निश्चित")}</span>)
-          </p>
+          ₹<span id="current-price-${id}">${escapeHTML(s.price)}</span>
+          (<span id="current-type-${id}">${escapeHTML(s.priceType || "निश्चित")}</span>)</p>
 
           <div class="price-box">
             <b>💰 कीमत बदलें</b>
@@ -162,28 +169,41 @@ async function loadServices(user) {
               <option value="रेंज" ${s.priceType === "रेंज" ? "selected" : ""}>कीमत की रेंज</option>
               <option value="मुफ्त" ${s.priceType === "मुफ्त" ? "selected" : ""}>मुफ्त</option>
             </select>
-
             <button class="action-btn" id="save-${id}">कीमत अपडेट करें</button>
           </div>
+
+          <hr>
+
+          <p><b>ग्राहकों को सर्विस दिखाएँ:</b></p>
+          <span class="status ${isPublic ? "on" : "off"}" id="public-status-${id}">
+            ${isPublic ? "सर्विस चालू है" : "सर्विस बंद है"}
+          </span>
+          <button class="action-btn ${isPublic ? "red-btn" : ""}"
+            id="public-${id}">
+            ${isPublic ? "सर्विस बंद करें" : "सर्विस चालू करें"}
+          </button>
+
+          <hr>
 
           <p><b>WhatsApp संपर्क:</b></p>
           <span class="status ${enabled ? "on" : "off"}" id="status-${id}">
             ${enabled ? "चालू है" : "बंद है"}
           </span>
-          <button class="action-btn ${enabled ? "off-btn" : ""}" id="wa-${id}">
+          <button class="action-btn ${enabled ? "red-btn" : ""}" id="wa-${id}">
             ${enabled ? "WhatsApp बंद करें" : "WhatsApp चालू करें"}
           </button>
         `;
 
         serviceList.appendChild(card);
 
-        document.getElementById("save-" + id).addEventListener("click", () => {
-          updatePrice(id);
-        });
+        document.getElementById("save-" + id)
+          .addEventListener("click", () => updatePrice(id));
 
-        document.getElementById("wa-" + id).addEventListener("click", () => {
-          toggleWhatsApp(id, privateData);
-        });
+        document.getElementById("public-" + id)
+          .addEventListener("click", () => togglePublic(id));
+
+        document.getElementById("wa-" + id)
+          .addEventListener("click", () => toggleWhatsApp(id, privateData));
 
       } catch (e) {
         console.error("Service load error:", id, e);
@@ -191,7 +211,8 @@ async function loadServices(user) {
     }
 
     if (!serviceList.children.length) {
-      serviceList.innerHTML = `<div class="service-card empty">आपकी सर्विस अभी दिखाई नहीं दे रही है।</div>`;
+      serviceList.innerHTML = `
+        <div class="service-card empty">आपकी सर्विस अभी दिखाई नहीं दे रही है।</div>`;
     }
 
   } catch (e) {
@@ -210,7 +231,8 @@ async function updatePrice(id) {
 
   hideMessages();
 
-  if (priceInput.value.trim() === "" || !Number.isFinite(price) || price < 0) {
+  if (priceInput.value.trim() === "" ||
+      !Number.isFinite(price) || price < 0) {
     showError("कृपया सही कीमत दर्ज करें।");
     return;
   }
@@ -238,6 +260,40 @@ async function updatePrice(id) {
   }
 }
 
+async function togglePublic(id) {
+  const button = document.getElementById("public-" + id);
+  const status = document.getElementById("public-status-" + id);
+  const isPublic = status.textContent.trim() === "सर्विस चालू है";
+
+  button.disabled = true;
+  hideMessages();
+
+  try {
+    await db.collection("services").doc(id).update({
+      isPublic: !isPublic
+    });
+
+    if (isPublic) {
+      status.textContent = "सर्विस बंद है";
+      status.className = "status off";
+      button.textContent = "सर्विस चालू करें";
+      button.className = "action-btn";
+      showSuccess("सर्विस ग्राहकों के लिए बंद कर दी गई है।");
+    } else {
+      status.textContent = "सर्विस चालू है";
+      status.className = "status on";
+      button.textContent = "सर्विस बंद करें";
+      button.className = "action-btn red-btn";
+      showSuccess("सर्विस अब ग्राहकों को दिखाई देगी।");
+    }
+
+  } catch (e) {
+    showError("सर्विस की स्थिति नहीं बदली: " + e.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
 async function toggleWhatsApp(id, privateData) {
   const button = document.getElementById("wa-" + id);
   const status = document.getElementById("status-" + id);
@@ -256,12 +312,14 @@ async function toggleWhatsApp(id, privateData) {
       status.className = "status off";
       button.textContent = "WhatsApp चालू करें";
       button.className = "action-btn";
+
     } else if (doc.exists) {
       await ref.update({enabled:true});
       status.textContent = "चालू है";
       status.className = "status on";
       button.textContent = "WhatsApp बंद करें";
-      button.className = "action-btn off-btn";
+      button.className = "action-btn red-btn";
+
     } else {
       const phone = String(privateData.phone || "").replace(/\D/g, "");
 
@@ -278,7 +336,7 @@ async function toggleWhatsApp(id, privateData) {
       status.textContent = "चालू है";
       status.className = "status on";
       button.textContent = "WhatsApp बंद करें";
-      button.className = "action-btn off-btn";
+      button.className = "action-btn red-btn";
     }
 
     showSuccess("WhatsApp संपर्क की स्थिति बदल गई।");
