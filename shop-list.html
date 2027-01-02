@@ -15,11 +15,14 @@ body{background:#f3f7f4;margin:0;font-family:Arial,sans-serif}
 .container{padding:15px;max-width:650px;margin:auto}
 .search-box,.shop-card{background:white;padding:15px;border-radius:12px;margin-bottom:13px;box-shadow:0 2px 8px #00000012}
 input,select{width:100%;box-sizing:border-box;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:15px;background:white}
-button{border:0;border-radius:8px;padding:11px 15px;background:#087b45;color:white;font-size:15px;cursor:pointer}
+button{border:0;border-radius:8px;padding:11px 15px;background:#087b45;color:white;font-size:15px;cursor:pointer;margin-top:8px}
 .shop-card h3{margin:0 0 8px;color:#087b45}
-.shop-card p{margin:7px 0;color:#444}
-.whatsapp{display:inline-block;background:#168b47;color:white;padding:10px 15px;border-radius:8px;text-decoration:none;margin-top:8px}
+.shop-card p{margin:7px 0;color:#444;overflow-wrap:anywhere}
 .distance{color:#087b45;font-weight:bold}
+.details{background:#f0f7f2;padding:12px;border-radius:8px;margin-top:12px}
+.whatsapp,.map-link{display:inline-block;color:white;padding:10px 13px;border-radius:8px;text-decoration:none;margin:8px 5px 0 0}
+.whatsapp{background:#168b47}
+.map-link{background:#2467b2}
 #status{text-align:center;padding:10px;color:#555}
 </style>
 </head>
@@ -80,6 +83,7 @@ const db = firebase.firestore();
 let shops = [];
 let userLat = null;
 let userLon = null;
+let openedShop = null;
 
 function distance(lat1,lon1,lat2,lon2){
  const R=6371;
@@ -127,6 +131,11 @@ async function loadShops(){
    "दुकानें लोड नहीं हो सकीं। इंटरनेट या Firebase Rules जाँचें।";
   console.error(error);
  }
+}
+
+function showDetails(id){
+ openedShop=openedShop===id?null:id;
+ showShops();
 }
 
 function showShops(){
@@ -188,14 +197,44 @@ function showShops(){
    card.appendChild(dist);
   }
 
-  if(shop.whatsapp){
-   const link=document.createElement("a");
-   link.className="whatsapp";
-   link.target="_blank";
-   link.rel="noopener";
-   link.href="https://wa.me/91"+shop.whatsapp.replace(/\D/g,"");
-   link.textContent="WhatsApp संपर्क";
-   card.appendChild(link);
+  const detailButton=document.createElement("button");
+  detailButton.textContent=openedShop===shop.id?"जानकारी बंद करें":"पूरी जानकारी देखें";
+  detailButton.onclick=()=>showDetails(shop.id);
+  card.appendChild(detailButton);
+
+  if(openedShop===shop.id){
+   const details=document.createElement("div");
+   details.className="details";
+
+   const address=document.createElement("p");
+   address.textContent="📍 दुकान का पता: "+(shop.shopAddress||"पता उपलब्ध नहीं है");
+   details.appendChild(address);
+
+   if(shop.whatsapp){
+    const link=document.createElement("a");
+    link.className="whatsapp";
+    link.target="_blank";
+    link.rel="noopener";
+    link.href="https://wa.me/91"+shop.whatsapp.replace(/\D/g,"");
+    link.textContent="WhatsApp संपर्क";
+    details.appendChild(link);
+   }
+
+   const map=document.createElement("a");
+   map.className="map-link";
+   map.target="_blank";
+   map.rel="noopener";
+
+   const lat=Number(shop.latitude);
+   const lon=Number(shop.longitude);
+
+   if(Number.isFinite(lat)&&Number.isFinite(lon)){
+    map.href="https://www.google.com/maps/dir/?api=1&destination="+lat+","+lon;
+    map.textContent="Google Maps में रास्ता देखें";
+    details.appendChild(map);
+   }
+
+   card.appendChild(details);
   }
 
   list.appendChild(card);
