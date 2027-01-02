@@ -5,167 +5,59 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#087b45">
-<title>सर्विस खोजें - Apna Gaon</title>
+<title>दुकान खोजें - Apna Gaon</title>
 <link rel="stylesheet" href="style.css">
 
 <style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: #f3f7f4;
-  color: #222;
-  font-family: Arial, sans-serif;
-}
-
-header {
-  background: #087b45;
-  color: white;
-  padding: 17px;
-}
-
-header h2 { margin: 0 0 5px; }
-
-header a {
-  color: white;
-  text-decoration: none;
-}
-
-.container {
-  padding: 14px;
-  max-width: 650px;
-  margin: auto;
-}
-
-.search-box, .service-card {
-  background: white;
-  padding: 15px;
-  border-radius: 12px;
-  margin-bottom: 13px;
-  box-shadow: 0 2px 8px #0000000d;
-}
-
-input, select, button {
-  width: 100%;
-  padding: 12px;
-  margin-top: 9px;
-  border: 1px solid #ccc;
-  border-radius: 8px;
-  font-size: 15px;
-}
-
-button {
-  background: #087b45;
-  color: white;
-  border: none;
-  font-weight: bold;
-}
-
-.service-card h3 {
-  color: #087b45;
-  margin: 0 0 8px;
-}
-
-.price {
-  font-size: 19px;
-  font-weight: bold;
-  color: #087b45;
-  margin-top: 10px;
-}
-
-.meta {
-  color: #666;
-  font-size: 14px;
-  margin-top: 7px;
-}
-
-.match {
-  display: inline-block;
-  background: #edf8f1;
-  color: #087b45;
-  padding: 5px 9px;
-  border-radius: 6px;
-  font-size: 12px;
-  margin-top: 8px;
-}
-
-.whatsapp-button {
-  display: block;
-  text-align: center;
-  background: #168b49;
-  color: white;
-  text-decoration: none;
-  padding: 12px;
-  border-radius: 8px;
-  margin-top: 13px;
-  font-weight: bold;
-}
-
-#status {
-  text-align: center;
-  padding: 12px;
-  color: #555;
-}
-
-.empty {
-  text-align: center;
-  padding: 20px;
-  color: #666;
-}
-
-.note {
-  font-size: 13px;
-  color: #666;
-  line-height: 1.5;
-}
+body{background:#f3f7f4;margin:0;font-family:Arial,sans-serif}
+.header{background:#087b45;color:white;padding:18px;text-align:center}
+.header h2{margin:0 0 6px}
+.container{padding:15px;max-width:650px;margin:auto}
+.search-box,.shop-card{background:white;padding:15px;border-radius:12px;margin-bottom:13px;box-shadow:0 2px 8px #00000012}
+input,select{width:100%;box-sizing:border-box;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:15px;background:white}
+button{border:0;border-radius:8px;padding:11px 15px;background:#087b45;color:white;font-size:15px;cursor:pointer}
+.shop-card h3{margin:0 0 8px;color:#087b45}
+.shop-card p{margin:7px 0;color:#444}
+.whatsapp{display:inline-block;background:#168b47;color:white;padding:10px 15px;border-radius:8px;text-decoration:none;margin-top:8px}
+.distance{color:#087b45;font-weight:bold}
+#status{text-align:center;padding:10px;color:#555}
 </style>
 </head>
 
 <body>
 
-<header>
-  <h2>🏡 Apna Gaon</h2>
-  <div>अपने आसपास सर्विस खोजें</div>
-  <p><a href="index.html">← होम पेज पर जाएँ</a></p>
-</header>
+<div class="header">
+<h2>🏪 दुकान खोजें</h2>
+<p>अपने आसपास की दुकानें खोजें</p>
+</div>
 
 <div class="container">
 
-  <div class="search-box">
-    <h3>🔎 सर्विस खोजें</h3>
+<div class="search-box">
+<input type="text" id="search" placeholder="दुकान का नाम खोजें..." oninput="showShops()">
 
-    <input id="searchInput"
-      placeholder="सर्विस या दुकान का नाम लिखें">
+<select id="category" onchange="showShops()">
+<option value="">सभी दुकानें</option>
+<option>किराना</option>
+<option>कपड़े</option>
+<option>मेडिकल</option>
+<option>हार्डवेयर</option>
+<option>मोबाइल</option>
+<option>कृषि</option>
+<option>इलेक्ट्रॉनिक्स</option>
+<option>अन्य</option>
+</select>
 
-    <select id="categoryFilter">
-      <option value="">सभी कैटेगरी</option>
-      <option value="सरकारी दस्तावेज">सरकारी दस्तावेज</option>
-      <option value="ऑनलाइन सेवा">ऑनलाइन सेवा</option>
-      <option value="दुकान">दुकान</option>
-      <option value="मरम्मत">मरम्मत</option>
-      <option value="खेती">खेती</option>
-      <option value="अन्य">अन्य</option>
-    </select>
+<select id="sort" onchange="showShops()">
+<option value="nearest">नजदीकी दुकान पहले</option>
+<option value="name">नाम के अनुसार</option>
+</select>
 
-    <label for="sortFilter">सर्विस किस आधार पर दिखाएँ?</label>
-    <select id="sortFilter">
-      <option value="balanced">कम कीमत + कम दूरी</option>
-      <option value="nearest">सबसे नजदीकी पहले</option>
-      <option value="cheapest">सबसे कम कीमत पहले</option>
-    </select>
+<button onclick="getLocation()">📍 मेरी लोकेशन लें</button>
+</div>
 
-    <button id="locationButton">
-      📍 मेरी लोकेशन चालू करें
-    </button>
-
-    <p class="note">
-      संयुक्त मिलान में कीमत और दूरी दोनों को महत्व दिया जाता है।
-      दूरी की गणना GPS लोकेशन के आधार पर होती है।
-    </p>
-  </div>
-
-  <div id="status">सर्विस लोड हो रही हैं...</div>
-  <div id="serviceResults"></div>
+<div id="status">दुकानें लोड हो रही हैं...</div>
+<div id="shopList"></div>
 
 </div>
 
@@ -174,303 +66,161 @@ button {
 
 <script>
 const firebaseConfig = {
-  apiKey: "AIzaSyCsS50NzPVigjsakKd8JpdTbX9_31MdL54",
-  authDomain: "apna-gaon-78dde.firebaseapp.com",
-  projectId: "apna-gaon-78dde",
-  storageBucket: "apna-gaon-78dde.firebasestorage.app",
-  messagingSenderId: "445212135532",
-  appId: "1:445212135532:web:d9bc3918760c4083dd8849"
+ apiKey: "AIzaSyCsS50NzPVigjsakKd8JpdTbX9_31MdL54",
+ authDomain: "apna-gaon-78dde.firebaseapp.com",
+ projectId: "apna-gaon-78dde",
+ storageBucket: "apna-gaon-78dde.firebasestorage.app",
+ messagingSenderId: "445212135532",
+ appId: "1:445212135532:web:d9bc3918760c4083dd8849"
 };
 
-if (!firebase.apps.length) {
-  firebase.initializeApp(firebaseConfig);
-}
-
+firebase.initializeApp(firebaseConfig);
 const db = firebase.firestore();
 
-let services = [];
-let contacts = {};
-let userLocation = null;
+let shops = [];
+let userLat = null;
+let userLon = null;
 
-const results = document.getElementById("serviceResults");
-const statusBox = document.getElementById("status");
-
-function distanceKm(lat1, lon1, lat2, lon2) {
-  const rad = value => value * Math.PI / 180;
-
-  const dLat = rad(lat2 - lat1);
-  const dLon = rad(lon2 - lon1);
-
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(rad(lat1)) *
-    Math.cos(rad(lat2)) *
-    Math.sin(dLon / 2) ** 2;
-
-  return 6371 * 2 * Math.atan2(
-    Math.sqrt(a), Math.sqrt(1 - a)
-  );
+function distance(lat1,lon1,lat2,lon2){
+ const R=6371;
+ const dLat=(lat2-lat1)*Math.PI/180;
+ const dLon=(lon2-lon1)*Math.PI/180;
+ const a=Math.sin(dLat/2)**2+
+ Math.cos(lat1*Math.PI/180)*
+ Math.cos(lat2*Math.PI/180)*
+ Math.sin(dLon/2)**2;
+ return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
 
-function getPriceLabel(item) {
-  if (item.priceType === "free") return "मुफ्त";
+async function loadShops(){
+ try{
+  const snapshot=await db.collection("shops")
+   .where("isPublic","==",true).get();
 
-  if (item.priceType === "starting") {
-    return "₹" + item.price + " से शुरू";
+  shops=[];
+
+  for(const doc of snapshot.docs){
+   const data=doc.data();
+   let whatsapp="";
+
+   try{
+    const contact=await db.collection("shop_contact")
+     .doc(doc.id).get();
+
+    if(contact.exists && contact.data().enabled===true){
+     whatsapp=contact.data().whatsappNumber || "";
+    }
+   }catch(e){
+    console.log("Contact unavailable");
+   }
+
+   shops.push({
+    id:doc.id,
+    ...data,
+    whatsapp
+   });
   }
 
-  if (item.priceType === "range") {
-    return "लगभग ₹" + item.price;
-  }
-
-  return "₹" + item.price;
+  showShops();
+ }catch(error){
+  document.getElementById("status").innerText=
+   "दुकानें लोड नहीं हो सकीं। इंटरनेट या Firebase Rules जाँचें।";
+  console.error(error);
+ }
 }
 
-function renderServices() {
-  const search = document.getElementById("searchInput")
-    .value.trim().toLowerCase();
+function showShops(){
+ const search=document.getElementById("search").value.toLowerCase();
+ const category=document.getElementById("category").value;
+ const sort=document.getElementById("sort").value;
+ const list=document.getElementById("shopList");
 
-  const category = document.getElementById("categoryFilter").value;
-  const sort = document.getElementById("sortFilter").value;
+ let filtered=shops.filter(shop=>{
+  const matchName=(shop.shopName||"").toLowerCase().includes(search);
+  const matchCategory=!category || shop.category===category;
+  return matchName && matchCategory;
+ });
 
-  let filtered = services.filter(item => {
-    const matchesSearch =
-      (item.business || "").toLowerCase().includes(search) ||
-      (item.service || "").toLowerCase().includes(search);
-
-    const matchesCategory =
-      !category || item.category === category;
-
-    return matchesSearch && matchesCategory;
+ if(userLat!==null){
+  filtered.forEach(shop=>{
+   shop.distance=distance(
+    userLat,userLon,
+    Number(shop.latitude),Number(shop.longitude)
+   );
   });
+ }
 
-  filtered = filtered.map(item => {
-    let distance = null;
+ if(sort==="nearest" && userLat!==null){
+  filtered.sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
+ }else if(sort==="name"){
+  filtered.sort((a,b)=>(a.shopName||"").localeCompare(b.shopName||""));
+ }
 
-    if (
-      userLocation &&
-      Number.isFinite(item.latitude) &&
-      Number.isFinite(item.longitude)
-    ) {
-      distance = distanceKm(
-        userLocation.latitude,
-        userLocation.longitude,
-        item.latitude,
-        item.longitude
-      );
-    }
+ document.getElementById("status").innerText=
+  filtered.length+" दुकानें मिलीं";
 
-    return {
-      ...item,
-      distance,
-      numericPrice: Number(item.price) || 0
-    };
-  });
+ list.innerHTML="";
 
-  if (sort === "cheapest") {
-    filtered.sort((a, b) =>
-      a.numericPrice - b.numericPrice
-    );
+ if(filtered.length===0){
+  list.innerHTML="<div class='shop-card'>अभी कोई दुकान नहीं मिली।</div>";
+  return;
+ }
 
-  } else if (sort === "nearest") {
-    if (userLocation) {
-      filtered.sort((a, b) => {
-        if (a.distance === null) return 1;
-        if (b.distance === null) return -1;
-        return a.distance - b.distance;
-      });
-    }
+ filtered.forEach(shop=>{
+  const card=document.createElement("div");
+  card.className="shop-card";
 
-  } else if (sort === "balanced" && userLocation) {
-    const validDistances = filtered
-      .filter(item => item.distance !== null)
-      .map(item => item.distance);
+  const title=document.createElement("h3");
+  title.textContent="🏪 "+(shop.shopName||"दुकान");
+  card.appendChild(title);
 
-    const prices = filtered.map(item => item.numericPrice);
+  const cat=document.createElement("p");
+  cat.textContent="श्रेणी: "+(shop.category||"अन्य");
+  card.appendChild(cat);
 
-    const maxDistance = Math.max(0, ...validDistances);
-    const maxPrice = Math.max(0, ...prices);
-
-    filtered.forEach(item => {
-      const priceScore = maxPrice > 0
-        ? item.numericPrice / maxPrice
-        : 0;
-
-      const distanceScore =
-        item.distance !== null && maxDistance > 0
-          ? item.distance / maxDistance
-          : 1;
-
-      item.matchScore = priceScore + distanceScore;
-    });
-
-    filtered.sort((a, b) =>
-      a.matchScore - b.matchScore
-    );
+  if(userLat!==null && Number.isFinite(shop.distance)){
+   const dist=document.createElement("p");
+   dist.className="distance";
+   dist.textContent="📍 दूरी: "+
+    (shop.distance<1
+     ?Math.round(shop.distance*1000)+" मीटर"
+     :shop.distance.toFixed(1)+" किलोमीटर");
+   card.appendChild(dist);
   }
 
-  results.innerHTML = "";
-
-  if (filtered.length === 0) {
-    results.innerHTML =
-      '<div class="empty">अभी कोई सर्विस नहीं मिली।</div>';
-    return;
+  if(shop.whatsapp){
+   const link=document.createElement("a");
+   link.className="whatsapp";
+   link.target="_blank";
+   link.rel="noopener";
+   link.href="https://wa.me/91"+shop.whatsapp.replace(/\D/g,"");
+   link.textContent="WhatsApp संपर्क";
+   card.appendChild(link);
   }
 
-  filtered.forEach(item => {
-    const card = document.createElement("div");
-    card.className = "service-card";
-
-    const heading = document.createElement("h3");
-    heading.textContent = item.service || "सर्विस";
-
-    const business = document.createElement("div");
-    business.textContent = item.business || "बिजनेस";
-
-    const price = document.createElement("div");
-    price.className = "price";
-    price.textContent = getPriceLabel(item);
-
-    const categoryText = document.createElement("div");
-    categoryText.className = "meta";
-    categoryText.textContent =
-      "कैटेगरी: " + (item.category || "अन्य");
-
-    const distanceText = document.createElement("div");
-    distanceText.className = "meta";
-
-    if (item.distance !== null) {
-      distanceText.textContent =
-        "📍 आपसे दूरी: " + item.distance.toFixed(1) + " किमी";
-    } else {
-      distanceText.textContent = "📍 दूरी उपलब्ध नहीं";
-    }
-
-    card.append(
-      heading,
-      business,
-      price,
-      categoryText,
-      distanceText
-    );
-
-    if (sort === "balanced" && userLocation) {
-      const match = document.createElement("span");
-      match.className = "match";
-      match.textContent = "कीमत + दूरी का संयुक्त मिलान";
-      card.appendChild(match);
-    }
-
-    const contact = contacts[item.id];
-
-    if (
-      contact &&
-      contact.enabled === true &&
-      /^[0-9]{10}$/.test(contact.whatsappNumber || "")
-    ) {
-      const whatsapp = document.createElement("a");
-      whatsapp.className = "whatsapp-button";
-      whatsapp.textContent = "WhatsApp पर संपर्क करें";
-
-      const message =
-        "नमस्ते, मुझे आपकी " + (item.service || "सर्विस") +
-        " के बारे में जानकारी चाहिए।";
-
-      whatsapp.href =
-        "https://wa.me/91" +
-        contact.whatsappNumber +
-        "?text=" + encodeURIComponent(message);
-
-      whatsapp.target = "_blank";
-      whatsapp.rel = "noopener noreferrer";
-
-      card.appendChild(whatsapp);
-    }
-
-    results.appendChild(card);
-  });
+  list.appendChild(card);
+ });
 }
 
-async function loadServices() {
-  statusBox.textContent = "सर्विस लोड हो रही हैं...";
+function getLocation(){
+ if(!navigator.geolocation){
+  alert("आपके मोबाइल में GPS उपलब्ध नहीं है।");
+  return;
+ }
 
-  try {
-    const [serviceSnapshot, contactSnapshot] = await Promise.all([
-      db.collection("services")
-        .where("isPublic", "==", true)
-        .get(),
-
-      db.collection("service_contact")
-        .where("enabled", "==", true)
-        .get()
-    ]);
-
-    services = serviceSnapshot.docs.map(doc => ({
-      id: doc.id,
-      ...doc.data()
-    }));
-
-    contacts = {};
-
-    contactSnapshot.docs.forEach(doc => {
-      contacts[doc.id] = doc.data();
-    });
-
-    statusBox.textContent =
-      "कुल " + services.length + " सार्वजनिक सर्विस मिलीं।";
-
-    renderServices();
-
-  } catch (error) {
-    console.error(error);
-    statusBox.textContent =
-      "सर्विस लोड नहीं हुई: " + error.code;
-  }
+ navigator.geolocation.getCurrentPosition(position=>{
+  userLat=position.coords.latitude;
+  userLon=position.coords.longitude;
+  showShops();
+ },()=>{
+  alert("लोकेशन नहीं मिली। कृपया GPS और Location Permission चालू करें।");
+ },{
+  enableHighAccuracy:true,
+  timeout:15000
+ });
 }
 
-document.getElementById("locationButton")
-  .addEventListener("click", () => {
-
-  if (!navigator.geolocation) {
-    statusBox.textContent = "GPS उपलब्ध नहीं है।";
-    return;
-  }
-
-  statusBox.textContent = "आपकी लोकेशन प्राप्त हो रही है...";
-
-  navigator.geolocation.getCurrentPosition(
-    position => {
-      userLocation = {
-        latitude: position.coords.latitude,
-        longitude: position.coords.longitude
-      };
-
-      document.getElementById("locationButton").textContent =
-        "लोकेशन चालू है ✓";
-
-      statusBox.textContent =
-        "आपकी लोकेशन मिल गई। सर्विस दोबारा क्रम में दिखाई जा रही हैं।";
-
-      renderServices();
-    },
-    () => {
-      statusBox.textContent =
-        "GPS अनुमति दें या फोन की लोकेशन चालू करें।";
-    },
-    { enableHighAccuracy: true, timeout: 15000 }
-  );
-});
-
-document.getElementById("searchInput")
-  .addEventListener("input", renderServices);
-
-document.getElementById("categoryFilter")
-  .addEventListener("change", renderServices);
-
-document.getElementById("sortFilter")
-  .addEventListener("change", renderServices);
-
-loadServices();
+loadShops();
 </script>
 
 </body>
