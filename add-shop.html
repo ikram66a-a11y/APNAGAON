@@ -1,0 +1,345 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087b45">
+<title>दुकान जोड़ें - Apna Gaon</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+.page-header{
+  background:#087b45;
+  color:white;
+  padding:18px;
+  text-align:center;
+}
+.page-header h2{margin:0 0 6px}
+.home-link{color:white}
+.container{
+  max-width:600px;
+  margin:auto;
+  padding:15px;
+}
+.form-card{
+  background:white;
+  padding:18px;
+  border-radius:12px;
+  box-shadow:0 2px 8px #00000012;
+}
+label{
+  display:block;
+  font-weight:bold;
+  margin:14px 0 6px;
+}
+input,select{
+  width:100%;
+  padding:12px;
+  border:1px solid #ccc;
+  border-radius:8px;
+  box-sizing:border-box;
+  font-size:15px;
+  background:white;
+}
+button{
+  width:100%;
+  padding:13px;
+  border:0;
+  border-radius:8px;
+  background:#087b45;
+  color:white;
+  font-size:16px;
+  margin-top:15px;
+}
+button:disabled{opacity:.6}
+.checkbox-row{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  margin-top:15px;
+}
+.checkbox-row input{
+  width:20px;
+  height:20px;
+}
+.checkbox-row label{margin:0}
+.message{
+  padding:12px;
+  border-radius:8px;
+  margin:12px 0;
+  background:#eef7f1;
+  overflow-wrap:anywhere;
+}
+</style>
+</head>
+
+<body>
+
+<header class="page-header">
+  <h2>🌾 Apna Gaon</h2>
+  <p>अपनी दुकान जोड़ें</p>
+  <a class="home-link" href="index.html">← होम पेज पर जाएँ</a>
+</header>
+
+<main class="container">
+
+  <div id="loginBox" class="message" style="display:none">
+    दुकान जोड़ने के लिए पहले
+    <a href="login.html">लॉगिन करें</a>।
+  </div>
+
+  <div id="formBox" class="form-card" style="display:none">
+
+    <h3>🏪 दुकान की जानकारी</h3>
+
+    <label>दुकान का नाम *</label>
+    <input id="shopName" type="text" maxlength="100"
+      placeholder="जैसे: इकराम जनरल स्टोर">
+
+    <label>दुकान की कैटेगरी *</label>
+    <select id="category">
+      <option value="">कैटेगरी चुनें</option>
+      <option value="किराना">किराना दुकान</option>
+      <option value="कपड़े">कपड़े की दुकान</option>
+      <option value="मेडिकल">मेडिकल स्टोर</option>
+      <option value="हार्डवेयर">हार्डवेयर दुकान</option>
+      <option value="मोबाइल">मोबाइल दुकान</option>
+      <option value="कृषि">कृषि सामान</option>
+      <option value="इलेक्ट्रॉनिक्स">इलेक्ट्रॉनिक्स</option>
+      <option value="अन्य">अन्य</option>
+    </select>
+
+    <label>मोबाइल नंबर *</label>
+    <input id="phone" type="tel" inputmode="numeric"
+      maxlength="10" placeholder="10 अंकों का मोबाइल नंबर">
+
+    <label>दुकान का पूरा पता *</label>
+    <input id="address" type="text" maxlength="250"
+      placeholder="गाँव, बाजार, क्षेत्र आदि">
+
+    <label>दुकान की GPS लोकेशन *</label>
+    <button type="button" id="gpsButton">
+      📍 मेरी दुकान की लोकेशन लें
+    </button>
+    <p id="gpsStatus">अभी लोकेशन नहीं मिली है।</p>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="showWhatsApp">
+      <label for="showWhatsApp">
+        ग्राहक मेरा WhatsApp नंबर देख सकें
+      </label>
+    </div>
+
+    <button type="button" id="saveButton">
+      दुकान जोड़ें
+    </button>
+
+    <div id="message" class="message" style="display:none"></div>
+
+  </div>
+</main>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyCsS50NzPVigjsakKd8JpdTbX9_31MdL54",
+  authDomain: "apna-gaon-78dde.firebaseapp.com",
+  projectId: "apna-gaon-78dde",
+  storageBucket: "apna-gaon-78dde.firebasestorage.app",
+  messagingSenderId: "445212135532",
+  appId: "1:445212135532:web:d9bc3918760c4083dd8849"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+let currentUser = null;
+let latitude = null;
+let longitude = null;
+
+const formBox = document.getElementById("formBox");
+const loginBox = document.getElementById("loginBox");
+const messageBox = document.getElementById("message");
+const gpsStatus = document.getElementById("gpsStatus");
+const gpsButton = document.getElementById("gpsButton");
+const saveButton = document.getElementById("saveButton");
+
+function showMessage(message, success = false) {
+  messageBox.style.display = "block";
+  messageBox.textContent = message;
+  messageBox.style.background = success ? "#d8f5df" : "#ffe2e2";
+}
+
+auth.onAuthStateChanged(user => {
+  currentUser = user;
+
+  if (user) {
+    loginBox.style.display = "none";
+    formBox.style.display = "block";
+  } else {
+    formBox.style.display = "none";
+    loginBox.style.display = "block";
+  }
+});
+
+gpsButton.addEventListener("click", () => {
+
+  if (!navigator.geolocation) {
+    gpsStatus.textContent = "आपके ब्राउज़र में GPS उपलब्ध नहीं है।";
+    return;
+  }
+
+  gpsButton.disabled = true;
+  gpsButton.textContent = "लोकेशन मिल रही है...";
+
+  navigator.geolocation.getCurrentPosition(
+    position => {
+      latitude = position.coords.latitude;
+      longitude = position.coords.longitude;
+
+      gpsStatus.textContent =
+        "लोकेशन मिल गई ✅ (" +
+        latitude.toFixed(5) + ", " +
+        longitude.toFixed(5) + ")";
+
+      gpsButton.disabled = false;
+      gpsButton.textContent = "📍 लोकेशन दोबारा लें";
+    },
+
+    error => {
+      latitude = null;
+      longitude = null;
+
+      gpsStatus.textContent =
+        "लोकेशन नहीं मिली। GPS चालू करके अनुमति दें।";
+
+      gpsButton.disabled = false;
+      gpsButton.textContent = "📍 मेरी दुकान की लोकेशन लें";
+    },
+
+    {enableHighAccuracy:true, timeout:20000}
+  );
+});
+
+saveButton.addEventListener("click", async () => {
+
+  if (!currentUser) {
+    showMessage("पहले लॉगिन करें।");
+    return;
+  }
+
+  const shopName =
+    document.getElementById("shopName").value.trim();
+
+  const category =
+    document.getElementById("category").value;
+
+  const phone =
+    document.getElementById("phone").value.trim();
+
+  const address =
+    document.getElementById("address").value.trim();
+
+  const showWhatsApp =
+    document.getElementById("showWhatsApp").checked;
+
+  if (!shopName || !category || !phone || !address) {
+    showMessage("कृपया सभी जरूरी जानकारी भरें।");
+    return;
+  }
+
+  if (!/^[0-9]{10}$/.test(phone)) {
+    showMessage("कृपया सही 10 अंकों का मोबाइल नंबर डालें।");
+    return;
+  }
+
+  if (latitude === null || longitude === null) {
+    showMessage("पहले दुकान की GPS लोकेशन प्राप्त करें।");
+    return;
+  }
+
+  saveButton.disabled = true;
+  saveButton.textContent = "दुकान सेव हो रही है...";
+
+  try {
+
+    const shopRef = db.collection("shops").doc();
+
+    const publicData = {
+      shopName: shopName,
+      category: category,
+      latitude: latitude,
+      longitude: longitude,
+      isPublic: true,
+      createdAt:
+        firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    const privateData = {
+      ownerUid: currentUser.uid,
+      phone: phone,
+      address: address,
+      createdAt:
+        firebase.firestore.FieldValue.serverTimestamp()
+    };
+
+    const batch = db.batch();
+
+    batch.set(shopRef, publicData);
+
+    batch.set(
+      db.collection("shop_private").doc(shopRef.id),
+      privateData
+    );
+
+    if (showWhatsApp) {
+      batch.set(
+        db.collection("shop_contact").doc(shopRef.id),
+        {
+          whatsappNumber: phone,
+          enabled: true,
+          createdAt:
+            firebase.firestore.FieldValue.serverTimestamp()
+        }
+      );
+    }
+
+    await batch.commit();
+
+    showMessage(
+      "दुकान की जानकारी सफलतापूर्वक सेव हो गई।",
+      true
+    );
+
+    document.getElementById("shopName").value = "";
+    document.getElementById("category").value = "";
+    document.getElementById("phone").value = "";
+    document.getElementById("address").value = "";
+    document.getElementById("showWhatsApp").checked = false;
+
+    latitude = null;
+    longitude = null;
+    gpsStatus.textContent = "अभी लोकेशन नहीं मिली है।";
+    gpsButton.textContent = "📍 मेरी दुकान की लोकेशन लें";
+
+  } catch (error) {
+
+    console.error(error);
+    showMessage("दुकान सेव नहीं हुई: " + error.message);
+
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = "दुकान जोड़ें";
+  }
+
+});
+</script>
+
+</body>
+</html>
