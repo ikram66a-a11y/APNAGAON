@@ -1,0 +1,227 @@
+
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#087b45">
+<title>दुकान खोजें - Apna Gaon</title>
+<link rel="stylesheet" href="style.css">
+
+<style>
+body{background:#f3f7f4;margin:0;font-family:Arial,sans-serif}
+.header{background:#087b45;color:white;padding:18px;text-align:center}
+.header h2{margin:0 0 6px}
+.container{padding:15px;max-width:650px;margin:auto}
+.search-box,.shop-card{background:white;padding:15px;border-radius:12px;margin-bottom:13px;box-shadow:0 2px 8px #00000012}
+input,select{width:100%;box-sizing:border-box;padding:12px;margin:7px 0;border:1px solid #ccc;border-radius:8px;font-size:15px;background:white}
+button{border:0;border-radius:8px;padding:11px 15px;background:#087b45;color:white;font-size:15px;cursor:pointer}
+.shop-card h3{margin:0 0 8px;color:#087b45}
+.shop-card p{margin:7px 0;color:#444}
+.whatsapp{display:inline-block;background:#168b47;color:white;padding:10px 15px;border-radius:8px;text-decoration:none;margin-top:8px}
+.distance{color:#087b45;font-weight:bold}
+#status{text-align:center;padding:10px;color:#555}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<h2>🏪 दुकान खोजें</h2>
+<p>अपने आसपास की दुकानें खोजें</p>
+</div>
+
+<div class="container">
+
+<div class="search-box">
+<input type="text" id="search" placeholder="दुकान का नाम खोजें..." oninput="showShops()">
+
+<select id="category" onchange="showShops()">
+<option value="">सभी दुकानें</option>
+<option>किराना</option>
+<option>कपड़े</option>
+<option>मेडिकल</option>
+<option>हार्डवेयर</option>
+<option>मोबाइल</option>
+<option>कृषि</option>
+<option>इलेक्ट्रॉनिक्स</option>
+<option>अन्य</option>
+</select>
+
+<select id="sort" onchange="showShops()">
+<option value="nearest">नजदीकी दुकान पहले</option>
+<option value="name">नाम के अनुसार</option>
+</select>
+
+<button onclick="getLocation()">📍 मेरी लोकेशन लें</button>
+</div>
+
+<div id="status">दुकानें लोड हो रही हैं...</div>
+<div id="shopList"></div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
+<script>
+const firebaseConfig = {
+ apiKey: "AIzaSyCsS50NzPVigjsakKd8JpdTbX9_31MdL54",
+ authDomain: "apna-gaon-78dde.firebaseapp.com",
+ projectId: "apna-gaon-78dde",
+ storageBucket: "apna-gaon-78dde.firebasestorage.app",
+ messagingSenderId: "445212135532",
+ appId: "1:445212135532:web:d9bc3918760c4083dd8849"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+let shops = [];
+let userLat = null;
+let userLon = null;
+
+function distance(lat1,lon1,lat2,lon2){
+ const R=6371;
+ const dLat=(lat2-lat1)*Math.PI/180;
+ const dLon=(lon2-lon1)*Math.PI/180;
+ const a=Math.sin(dLat/2)**2+
+ Math.cos(lat1*Math.PI/180)*
+ Math.cos(lat2*Math.PI/180)*
+ Math.sin(dLon/2)**2;
+ return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+}
+
+async function loadShops(){
+ try{
+  const snapshot=await db.collection("shops")
+   .where("isPublic","==",true).get();
+
+  shops=[];
+
+  for(const doc of snapshot.docs){
+   const data=doc.data();
+   let whatsapp="";
+
+   try{
+    const contact=await db.collection("shop_contact")
+     .doc(doc.id).get();
+
+    if(contact.exists && contact.data().enabled===true){
+     whatsapp=contact.data().whatsappNumber || "";
+    }
+   }catch(e){
+    console.log("Contact unavailable");
+   }
+
+   shops.push({
+    id:doc.id,
+    ...data,
+    whatsapp
+   });
+  }
+
+  showShops();
+ }catch(error){
+  document.getElementById("status").innerText=
+   "दुकानें लोड नहीं हो सकीं। इंटरनेट या Firebase Rules जाँचें।";
+  console.error(error);
+ }
+}
+
+function showShops(){
+ const search=document.getElementById("search").value.toLowerCase();
+ const category=document.getElementById("category").value;
+ const sort=document.getElementById("sort").value;
+ const list=document.getElementById("shopList");
+
+ let filtered=shops.filter(shop=>{
+  const matchName=(shop.shopName||"").toLowerCase().includes(search);
+  const matchCategory=!category || shop.category===category;
+  return matchName && matchCategory;
+ });
+
+ if(userLat!==null){
+  filtered.forEach(shop=>{
+   shop.distance=distance(
+    userLat,userLon,
+    Number(shop.latitude),Number(shop.longitude)
+   );
+  });
+ }
+
+ if(sort==="nearest" && userLat!==null){
+  filtered.sort((a,b)=>(a.distance??Infinity)-(b.distance??Infinity));
+ }else if(sort==="name"){
+  filtered.sort((a,b)=>(a.shopName||"").localeCompare(b.shopName||""));
+ }
+
+ document.getElementById("status").innerText=
+  filtered.length+" दुकानें मिलीं";
+
+ list.innerHTML="";
+
+ if(filtered.length===0){
+  list.innerHTML="<div class='shop-card'>अभी कोई दुकान नहीं मिली।</div>";
+  return;
+ }
+
+ filtered.forEach(shop=>{
+  const card=document.createElement("div");
+  card.className="shop-card";
+
+  const title=document.createElement("h3");
+  title.textContent="🏪 "+(shop.shopName||"दुकान");
+  card.appendChild(title);
+
+  const cat=document.createElement("p");
+  cat.textContent="श्रेणी: "+(shop.category||"अन्य");
+  card.appendChild(cat);
+
+  if(userLat!==null && Number.isFinite(shop.distance)){
+   const dist=document.createElement("p");
+   dist.className="distance";
+   dist.textContent="📍 दूरी: "+
+    (shop.distance<1
+     ?Math.round(shop.distance*1000)+" मीटर"
+     :shop.distance.toFixed(1)+" किलोमीटर");
+   card.appendChild(dist);
+  }
+
+  if(shop.whatsapp){
+   const link=document.createElement("a");
+   link.className="whatsapp";
+   link.target="_blank";
+   link.rel="noopener";
+   link.href="https://wa.me/91"+shop.whatsapp.replace(/\D/g,"");
+   link.textContent="WhatsApp संपर्क";
+   card.appendChild(link);
+  }
+
+  list.appendChild(card);
+ });
+}
+
+function getLocation(){
+ if(!navigator.geolocation){
+  alert("आपके मोबाइल में GPS उपलब्ध नहीं है।");
+  return;
+ }
+
+ navigator.geolocation.getCurrentPosition(position=>{
+  userLat=position.coords.latitude;
+  userLon=position.coords.longitude;
+  showShops();
+ },()=>{
+  alert("लोकेशन नहीं मिली। कृपया GPS और Location Permission चालू करें।");
+ },{
+  enableHighAccuracy:true,
+  timeout:15000
+ });
+}
+
+loadShops();
+</script>
+
+</body>
+</html>
